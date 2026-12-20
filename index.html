@@ -81,13 +81,7 @@
 <body>
 <main class="app">
   <div class="bar">
-    <select id="naveSel">
-      <option>Inv.-01</option><option>Inv.-02</option><option>Inv.-03</option><option>Inv.-04</option>
-      <option>Inv.-05</option><option>Inv.-06</option><option>Inv.-07</option><option>Inv.-08</option>
-      <option>Inv.-09</option><option>Inv.-10</option><option>Inv.-11</option><option>Inv.-12</option>
-      <option>Inv.-13</option><option>Inv.-14</option><option>Inv.-15</option><option>Rust.-1A</option>
-      <option>Rust.-1B</option><option>Rust.-1C</option><option>Rust.-2A</option><option>Rust.-2B</option>
-    </select>
+    <select id="naveSel"></select>
     <button type="button" class="pill-btn" id="btnAddNave">+ Nave</button>
     <button type="button" class="pill-btn active" id="btnViewNave">Nave</button>
     <button type="button" class="pill-btn" id="btnViewAll">Todas</button>
@@ -212,6 +206,20 @@
 "use strict";
 const KEY = "canteros_express_v1";
 const DEFAULT_CAPS = [18, 24, 12, 10];
+const DEFAULT_NAVES = [
+  "Inv.-01", "Inv.-02", "Inv.-03", "Inv.-04", "Inv.-05", "Inv.-06", "Inv.-07", "Inv.-08",
+  "Inv.-09", "Inv.-10", "Inv.-11", "Inv.-12", "Inv.-13", "Inv.-14", "Inv.-15",
+  "Inv.-16 Sec.1", "Inv.-16 Sec.2", "Inv.-16 Sec.3",
+  "Inv.-17 Sec.1", "Inv.-17 Sec.2", "Inv.-17 Sec.3", "Inv.-17 Sec.4", "Inv.-17 Sec.5", "Inv.-17 Sec.6", "Inv.-17 Sec.7",
+  "Rust.-1A", "Rust.-1B", "Rust.-1C",
+  "Rust.-2A", "Rust.-2B", "Rust.-2C", "Rust.-2D", "Rust.-2E", "Rust.-2F",
+  "Interv.-2/3", "Interv.-3/4", "Interv.-4/5", "Interv.-5/6", "Interv.-11/12", "Interv.-12/13", "Interv.-15/16", "Interv.-2C/2D",
+  "Extensión - Rust.-2A Norte", "Extensión - Rust.-2A Sur",
+  "Extensión - Rust.-2B Norte", "Extensión - Rust.-2B Sur",
+  "Extensión - Rust.-2C Norte", "Extensión - Rust.-2C Sur",
+  "Extensión - Rust.-2D Norte", "Extensión - Rust.-2D Sur",
+  "Extensión - Rust.-2E Norte", "Extensión - Rust.-2E Sur"
+];
 const $ = id => document.getElementById(id);
 const fmt = n => new Intl.NumberFormat("es-AR").format(Math.round(n));
 let cap = 18, editId = null, manualTotalOverride = null, snap = null, tmr = null, tramos = [];
@@ -275,7 +283,7 @@ function formatVars(map) {
 
 function buildSummaryText() {
   const isAll = !$("panelAll").classList.contains("hidden");
-  const keys = isAll ? Object.keys(db.naves) : [db.active];
+  const keys = isAll ? [...new Set([...DEFAULT_NAVES, ...Object.keys(db.naves)])].filter(k => (db.naves[k]?.items?.length || 0) > 0) : [db.active];
   const lines = ["CONTROL NAVES - VIVERO LOS AROMOS"];
   keys.forEach(k => {
     const items = (db.naves[k] && db.naves[k].items) || [];
@@ -295,13 +303,14 @@ function buildSummaryText() {
 
 function syncNaveSelect() {
   const sel = $("naveSel"), cur = sel.value;
+  const allNames = [...new Set([...DEFAULT_NAVES, ...Object.keys(db.naves)])];
   sel.innerHTML = "";
-  Object.keys(db.naves).forEach(k => {
+  allNames.forEach(k => {
     const o = document.createElement("option");
     o.value = k; o.textContent = k; sel.appendChild(o);
   });
-  if (!db.naves[db.active]) db.active = Object.keys(db.naves)[0] || "Inv.-01";
-  sel.value = db.active || cur;
+  if (!db.active) db.active = allNames[0] || "Inv.-01";
+  sel.value = allNames.includes(db.active) ? db.active : (cur || allNames[0]);
 }
 
 function renderCaps() {
@@ -408,7 +417,9 @@ function render() {
 
 function renderAll() {
   let g = 0; const all = []; $("allRows").innerHTML = "";
-  Object.entries(db.naves).forEach(([k, v]) => {
+  const allNames = [...new Set([...DEFAULT_NAVES, ...Object.keys(db.naves)])];
+  allNames.forEach(k => {
+    const v = db.naves[k] || { items: [] };
     const sub = v.items.reduce((a, b) => a + b.total, 0); g += sub;
     v.items.forEach(i => all.push(i));
     const vars = Object.keys(varietyTotals(v.items)).join(", ");
@@ -436,7 +447,7 @@ document.querySelectorAll("#oriSeg .seg-btn").forEach(b => b.addEventListener("c
 $("naveSel").addEventListener("change", () => { db.active = $("naveSel").value; editId = null; manualTotalOverride = null; tramos = []; $("btnPlus").textContent = "M+ SUMAR"; $("pot").value = nave().pot || "Alber"; save(); render(); });
 
 $("btnAddNave").addEventListener("click", () => {
-  const name = prompt("Nombre de nave o sección (ej: Inv.-16, Ext. Norte):");
+  const name = prompt("Nombre de nave o sección (ej: Inv.-18, Ext. Norte):");
   if (!name) return;
   const clean = name.trim();
   if (!clean) return;
@@ -538,7 +549,7 @@ async function copyText(txt, btn) {
 $("btnCopy").addEventListener("click", () => copyText(buildSummaryText(), $("btnCopy")));
 $("btnCopiarEditado").addEventListener("click", () => copyText($("resumenEditable").value, $("btnCopiarEditado")));
 
-load(); $("naveSel").value = db.active; $("pot").value = nave().pot || "Alber"; render();
+load(); syncNaveSelect(); $("naveSel").value = db.active; $("pot").value = nave().pot || "Alber"; render();
 </script>
 </body>
 </html>
