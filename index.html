@@ -40,6 +40,7 @@
     .chip { height: 34px; padding: 0 10px; border-radius: 8px; border: 1px solid transparent; background: var(--surface3); color: var(--white); font-size: 12px; font-weight: 700; }
     .chip.active { background: #593a0c; color: var(--orange); border-color: var(--orange); }
     .chip.edit { background: #121214; border-color: var(--border); color: var(--orange); padding: 0 9px; }
+    .pot-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
     .tramo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 6px; }
     .tramo-grid-2 { display: grid; grid-template-columns: 1fr 1fr auto auto; gap: 6px; margin-top: 6px; align-items: center; }
     .tramo-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-top: 6px; }
@@ -119,7 +120,10 @@
         <button type="button" class="seg-btn active" data-ori="Hor.">Horizontal</button>
         <button type="button" class="seg-btn" data-ori="Ver.">Vertical</button>
       </div>
-      <input class="txt" id="pot" value="Alber" placeholder="Maceta (Alber, CHASICO, TUBETE...)" style="margin-top:6px;width:100%">
+      <div class="pot-row">
+        <select id="potSel" aria-label="Tipo de maceta"></select>
+        <input class="txt" id="pot" value="Alber" placeholder="Maceta (Alber, CHASICO, TUBETE...)" style="width:100%">
+      </div>
 
       <div class="tramo-grid">
         <select id="trPos" aria-label="Posición del tramo">
@@ -273,6 +277,23 @@ function getVarSelectVal(selId) {
   return (v === "__NONE__" || v === "__NEW__") ? "" : v;
 }
 
+function syncPotSelect() {
+  const sel = $("potSel");
+  if (!sel) return;
+  const cur = ($("pot").value || nave().pot || "Alber").trim();
+  const allPots = [...new Set([...DEFAULT_POTS, ...(db.pots || []), cur].filter(Boolean))];
+  sel.innerHTML = "";
+  allPots.forEach(p => {
+    const o = document.createElement("option");
+    o.value = p; o.textContent = p;
+    sel.appendChild(o);
+  });
+  const oNew = document.createElement("option");
+  oNew.value = "__NEW__"; oNew.textContent = "+ Nueva maceta...";
+  sel.appendChild(oNew);
+  sel.value = allPots.includes(cur) ? cur : allPots[0];
+}
+
 function syncVarietySelects() {
   const allVars = [...new Set([...DEFAULT_VARIEDADES, ...(db.variedades || [])])];
   const fill = (sel, allowEmpty) => {
@@ -360,6 +381,7 @@ function handleNewPotSelect() {
   const clean = name.trim();
   db.pots = [...new Set([...(db.pots || []), clean])];
   save();
+  syncPotSelect();
   syncTramoPotAndCapSelects();
   $("trPotSel").value = clean;
 }
@@ -505,6 +527,7 @@ function renderTramos() {
 
 function render() {
   syncNaveSelect();
+  syncPotSelect();
   syncTramoPotAndCapSelects();
   const n = nave(); renum();
   const c = calcCur();
@@ -536,8 +559,7 @@ function render() {
       const tramoTxt = (i.tramos && i.tramos.length)
         ? " + " + i.tramos.map(t => {
             const dims = t.w && t.l ? `${t.w}×${t.l}` : t.label;
-            const meta = [t.pos, dims, t.potName, t.cap ? `${t.cap}pm` : "", t.varName ? `[${t.varName}]` : ""].filter(Boolean).join(" ");
-            return meta;
+            return [t.pos, dims, t.potName, t.cap ? `${t.cap}pm` : "", t.varName ? `[${t.varName}]` : ""].filter(Boolean).join(" ");
           }).join(" + ")
         : "";
       const pmTxt = i.m ? (i.m > 0 ? `+${i.m}pm` : `${i.m}pm`) : "";
@@ -588,6 +610,30 @@ document.querySelectorAll(".step button").forEach(b => b.addEventListener("click
   if (["w","l","m","s"].includes(id)) manualTotalOverride = null;
   render();
 }));
+$("potSel").addEventListener("change", () => {
+  if ($("potSel").value === "__NEW__") {
+    const name = prompt("Nombre de la nueva maceta (ej: SOPLADO 6L, BANDEJA 32):");
+    if (!name || !name.trim()) { syncPotSelect(); return; }
+    const clean = name.trim();
+    db.pots = [...new Set([...(db.pots || []), clean])];
+    $("pot").value = clean;
+    nave().pot = clean;
+    save();
+    syncPotSelect();
+    syncTramoPotAndCapSelects();
+    render();
+    return;
+  }
+  const val = $("potSel").value;
+  $("pot").value = val;
+  nave().pot = val;
+  save();
+  render();
+});
+$("pot").addEventListener("input", () => {
+  nave().pot = ($("pot").value || "Alber").trim();
+  syncPotSelect();
+});
 ["trVarSel","v1Sel","v2Sel"].forEach(id => $(id).addEventListener("change", () => {
   handleNewVarSelect(id);
   render();
@@ -691,6 +737,7 @@ $("panelNave").addEventListener("click", e => {
     if (Array.isArray(db.caps) && !db.caps.includes(cap)) db.caps.push(cap);
     tramos = Array.isArray(it.tramos) ? [...it.tramos] : [];
     $("w").value = it.w; $("l").value = it.l; $("m").value = it.m; $("s").value = it.s; $("pot").value = it.pot;
+    syncPotSelect();
     syncVarietySelects();
     syncTramoPotAndCapSelects();
     $("v1Sel").value = it.v1Name || ""; $("v1Qty").value = it.v1 || "";
@@ -728,7 +775,7 @@ async function copyText(txt, btn) {
 $("btnCopy").addEventListener("click", () => copyText(buildSummaryText(), $("btnCopy")));
 $("btnCopiarEditado").addEventListener("click", () => copyText($("resumenEditable").value, $("btnCopiarEditado")));
 
-load(); syncNaveSelect(); syncVarietySelects(); syncTramoPotAndCapSelects(); $("naveSel").value = db.active; $("pot").value = nave().pot || "Alber"; render();
+load(); syncNaveSelect(); syncPotSelect(); syncVarietySelects(); syncTramoPotAndCapSelects(); $("naveSel").value = db.active; $("pot").value = nave().pot || "Alber"; render();
 </script>
 </body>
 </html>
