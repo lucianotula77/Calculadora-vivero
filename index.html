@@ -22,8 +22,9 @@
     .display { background: var(--surface); border: 1px solid #333; border-radius: 16px; padding: 12px 14px; }
     .total { font-size: clamp(38px, 11vw, 54px); font-weight: 800; color: var(--green); line-height: 1.05; font-variant-numeric: tabular-nums; }
     .total.neg { color: var(--red); }
-    .sub { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--gray); margin-top: 6px; }
+    .sub { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--gray); margin-top: 6px; flex-wrap: wrap; }
     .sub strong { color: var(--orange); }
+    .var-line { margin-top: 8px; padding-top: 8px; border-top: 1px solid #2c2c2e; font-size: 12px; color: #e5e5ea; }
     .seg3, .seg2 { display: grid; gap: 6px; }
     .seg3 { grid-template-columns: repeat(3, 1fr); }
     .seg2 { grid-template-columns: 1fr 1fr; }
@@ -38,9 +39,16 @@
     .chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
     .chip { height: 34px; padding: 0 10px; border-radius: 8px; border: 1px solid transparent; background: var(--surface3); color: var(--white); font-size: 12px; font-weight: 700; }
     .chip.active { background: #593a0c; color: var(--orange); border-color: var(--orange); }
+    .messy-bar { display: grid; grid-template-columns: 1fr auto auto; gap: 6px; align-items: center; margin-top: 6px; }
+    .messy-bar input { height: 38px; border-radius: 8px; border: 1px solid var(--border); background: #121214; color: var(--white); padding: 0 8px; font-size: 13px; text-align: center; width: 100%; }
+    .mini-btn { height: 38px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface2); color: var(--orange); font-size: 12px; font-weight: 800; }
+    .tramos { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
+    .tramo-row { display: flex; justify-content: space-between; align-items: center; background: #121214; padding: 5px 8px; border-radius: 7px; font-size: 11px; }
+    .tramo-row button { background: none; border: none; color: var(--red); font-weight: 800; }
     .audit-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
     .audit-grid input { height: 38px; border-radius: 8px; border: 1px solid var(--border); background: #121214; color: var(--white); padding: 0 8px; font-size: 13px; width: 100%; }
-    .delta { font-size: 12px; font-weight: 800; margin-top: 6px; text-align: right; }
+    .audit-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 6px; }
+    .delta { font-size: 12px; font-weight: 800; text-align: right; }
     .delta.ok { color: var(--green); }
     .delta.warn { color: var(--orange); }
     .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -54,6 +62,7 @@
     .col { display: flex; flex-direction: column; gap: 6px; }
     .card { background: #261a06; border: 1px solid var(--orange); border-radius: 10px; padding: 8px; font-size: 12px; }
     .card-top { display: flex; justify-content: space-between; font-weight: 800; }
+    .card-var { color: var(--green); font-size: 11px; font-weight: 800; margin-top: 2px; }
     .card-total { font-size: 17px; color: var(--orange); font-weight: 900; font-variant-numeric: tabular-nums; }
     .card-sub { color: #e5e5ea; font-size: 11px; }
     .card-btns { display: flex; gap: 4px; margin-top: 5px; }
@@ -94,6 +103,7 @@
         <span id="nextTag">Izq 1 · 1.404</span>
         <span>Bandejas: <strong id="effTrays">78</strong> · Base: <strong id="baseVal">1.404</strong></span>
       </div>
+      <div class="var-line" id="naveVarLine">Variedades: —</div>
     </section>
 
     <div class="grid2">
@@ -116,6 +126,12 @@
         <button type="button" class="seg-btn" data-ori="Ver.">Vertical</button>
       </div>
       <input class="txt" id="pot" value="Alber" placeholder="Maceta" style="margin-top:6px;width:100%">
+      <div class="messy-bar">
+        <input id="filasDesord" type="number" inputmode="numeric" placeholder="Filas (desord.)">
+        <button type="button" class="mini-btn" id="btnAddTramo">+ Tramo</button>
+        <button type="button" class="mini-btn" id="btnClearTramos">Limpiar</button>
+      </div>
+      <div class="tramos" id="tramosList"></div>
     </div>
 
     <div class="box">
@@ -128,7 +144,10 @@
         <input id="bajas" type="number" inputmode="numeric" placeholder="Bajas">
         <input id="sinBrotes" type="number" inputmode="numeric" placeholder="Sin brotes">
       </div>
-      <div class="delta" id="deltaTxt">Sin desglose</div>
+      <div class="audit-foot">
+        <button type="button" class="mini-btn" id="btnCalcV2">= V2 (Resto)</button>
+        <div class="delta" id="deltaTxt">Sin desglose</div>
+      </div>
     </div>
 
     <div class="actions">
@@ -159,6 +178,7 @@
 
   <section id="panelAll" class="hidden box">
     <div class="total" id="allTotal">0</div>
+    <div class="var-line" id="allVarLine">Variedades: —</div>
     <div id="allRows" style="margin-top:10px;display:flex;flex-direction:column;gap:6px;"></div>
   </section>
 
@@ -175,7 +195,7 @@
 const KEY = "canteros_express_v1";
 const $ = id => document.getElementById(id);
 const fmt = n => new Intl.NumberFormat("es-AR").format(Math.round(n));
-let cap = 18, editId = null, snap = null, tmr = null;
+let cap = 18, editId = null, snap = null, tmr = null, tramos = [];
 let db = { active: "Inv.-01", naves: { "Inv.-01": { loc: "Izq", ori: "Hor.", pot: "Alber", items: [] } } };
 
 const nave = () => (db.naves[db.active] ||= { loc: "Izq", ori: "Hor.", pot: "Alber", items: [] });
@@ -187,18 +207,56 @@ function toast(msg, prev) {
   clearTimeout(tmr); tmr = setTimeout(() => { $("toast").classList.remove("show"); snap = null; }, 4500);
 }
 
+function itemVarLabel(i) {
+  const v1 = (i.v1Name || "").trim(), v2 = (i.v2Name || "").trim();
+  if (v1 && v2) return `${v1} + ${v2}`;
+  return v1 || v2 || "Sin var.";
+}
+
 function calcCur() {
   const w = +$("w").value || 0, l = +$("l").value || 0, m = +$("m").value || 0, s = +$("s").value || 0;
-  const eff = w * l - m, base = eff * cap, total = base + s;
+  const eff = w * l - m, base = eff * cap;
+  const tramosSum = tramos.reduce((a, b) => a + b.qty, 0);
+  const total = base + s + tramosSum;
   const v1 = +$("v1Qty").value || 0, v2 = +$("v2Qty").value || 0;
   const hasSplit = $("v1Qty").value !== "" || $("v2Qty").value !== "";
   const diff = total - (v1 + v2);
-  return { w, l, m, s, eff, base, total, v1, v2, hasSplit, diff };
+  return { w, l, m, s, eff, base, tramosSum, total, v1, v2, hasSplit, diff };
+}
+
+function varietyTotals(items) {
+  const map = {};
+  items.forEach(i => {
+    if (i.type !== "cantero") return;
+    if ((i.v1 || 0) > 0 || (i.v2 || 0) > 0) {
+      if (i.v1) { const k = (i.v1Name || "Var. 1").trim(); map[k] = (map[k] || 0) + i.v1; }
+      if (i.v2) { const k = (i.v2Name || "Var. 2").trim(); map[k] = (map[k] || 0) + i.v2; }
+    } else {
+      const k = itemVarLabel(i);
+      map[k] = (map[k] || 0) + i.total;
+    }
+  });
+  return map;
+}
+
+function formatVars(map) {
+  const entries = Object.entries(map);
+  return entries.length ? "Variedades: " + entries.map(([k, v]) => `${k} ${fmt(v)}`).join(" · ") : "Variedades: —";
 }
 
 function renum() {
   const c = { Izq: 0, Der: 0, "Cant.": 0 };
   nave().items.forEach(i => { if (i.type === "cantero") { c[i.loc] = (c[i.loc] || 0) + 1; i.num = c[i.loc]; } });
+}
+
+function renderTramos() {
+  $("tramosList").innerHTML = "";
+  tramos.forEach((t, idx) => {
+    const r = document.createElement("div");
+    r.className = "tramo-row";
+    r.innerHTML = `<span>${t.label}</span><strong>${fmt(t.qty)}</strong><button data-rt="${idx}">✕</button>`;
+    $("tramosList").appendChild(r);
+  });
 }
 
 function render() {
@@ -211,12 +269,14 @@ function render() {
   $("baseVal").textContent = fmt(c.base);
   const nextNum = n.items.filter(i => i.type === "cantero" && i.loc === n.loc).length + 1;
   $("nextTag").textContent = `${editId ? "Editando" : n.loc + " " + nextNum} · ${fmt(c.total)}`;
+  $("naveVarLine").textContent = formatVars(varietyTotals(n.items));
   $("deltaTxt").textContent = c.hasSplit ? (c.diff === 0 ? "Cierre OK (Δ 0)" : `Diferencia: ${fmt(c.diff)}`) : "Sin desglose";
   $("deltaTxt").className = "delta " + (c.hasSplit ? (c.diff === 0 ? "ok" : "warn") : "");
 
   document.querySelectorAll("#locSeg .seg-btn").forEach(b => b.classList.toggle("active", b.dataset.loc === n.loc));
   document.querySelectorAll("#oriSeg .seg-btn").forEach(b => b.classList.toggle("active", b.dataset.ori === n.ori));
   document.querySelectorAll("#capChips .chip").forEach(b => b.classList.toggle("active", +b.dataset.cap === cap));
+  renderTramos();
 
   let sIzq = 0, sDer = 0;
   $("colIzq").innerHTML = ""; $("colDer").innerHTML = ""; $("otrosList").innerHTML = "";
@@ -225,17 +285,20 @@ function render() {
       if (i.loc === "Izq") sIzq += i.total; else sDer += i.total;
       const d = document.createElement("div");
       d.className = "card";
+      const varTxt = itemVarLabel(i);
       const splitTxt = (i.v1 || i.v2) ? ` · ${i.v1Name||"V1"}:${fmt(i.v1)} ${i.v2Name||"V2"}:${fmt(i.v2)}` : "";
       const noteTxt = (i.bajas || i.sinBrotes) ? ` · Baj:${i.bajas||0} SB:${i.sinBrotes||0}` : "";
+      const tramoTxt = (i.tramos && i.tramos.length) ? ` · +${i.tramos.length} tram.` : "";
       d.innerHTML = `<div class="card-top"><span>${i.loc} ${i.num}</span><span>${i.ori}</span></div>
+        <div class="card-var">Var: ${varTxt}</div>
         <div class="card-total">${fmt(i.total)}</div>
-        <div class="card-sub">${i.w}×${i.l}${i.m?"-"+i.m:""}·${i.cap}pm·${i.pot}${splitTxt}${noteTxt}</div>
+        <div class="card-sub">${i.w}×${i.l}${i.m?"-"+i.m:""}·${i.cap}pm·${i.pot}${tramoTxt}${splitTxt}${noteTxt}</div>
         <div class="card-btns"><button data-e="${i.id}">Editar</button><button data-d="${i.id}" style="color:var(--red)">✕</button></div>`;
       (i.loc === "Izq" ? $("colIzq") : $("colDer")).appendChild(d);
     } else {
       const r = document.createElement("div");
       r.style.cssText = "display:flex;justify-content:space-between;align-items:center;background:#121214;padding:7px 9px;border-radius:8px;font-size:12px;";
-      r.innerHTML = `<span>${i.label || "Ajuste M-"}</span><strong style="color:${i.total<0?'var(--red)':'var(--orange)'}">${fmt(i.total)}</strong><button data-d="${i.id}" style="background:none;border:none;color:var(--red);font-weight:800">✕</button>`;
+      r.innerHTML = `<span>${i.label || "Ajuste M-"} <small style="color:var(--gray)">(${itemVarLabel(i)})</small></span><strong style="color:${i.total<0?'var(--red)':'var(--orange)'}">${fmt(i.total)}</strong><button data-d="${i.id}" style="background:none;border:none;color:var(--red);font-weight:800">✕</button>`;
       $("otrosList").appendChild(r);
     }
   });
@@ -243,15 +306,18 @@ function render() {
 }
 
 function renderAll() {
-  let g = 0; $("allRows").innerHTML = "";
+  let g = 0; const all = []; $("allRows").innerHTML = "";
   Object.entries(db.naves).forEach(([k, v]) => {
     const sub = v.items.reduce((a, b) => a + b.total, 0); g += sub;
+    v.items.forEach(i => all.push(i));
+    const vars = Object.keys(varietyTotals(v.items)).join(", ");
     const r = document.createElement("div");
     r.style.cssText = "display:flex;justify-content:space-between;align-items:center;background:#121214;padding:9px 10px;border-radius:10px;";
-    r.innerHTML = `<div><strong>${k}</strong><div style="font-size:11px;color:var(--gray)">${v.items.length} reg.</div></div><div style="display:flex;gap:8px;align-items:center"><strong style="color:var(--orange)">${fmt(sub)}</strong><button class="pill-btn" style="height:32px" data-open="${k}">Abrir</button></div>`;
+    r.innerHTML = `<div><strong>${k}</strong><div style="font-size:11px;color:var(--gray)">${v.items.length} reg.${vars ? " · " + vars : ""}</div></div><div style="display:flex;gap:8px;align-items:center"><strong style="color:var(--orange)">${fmt(sub)}</strong><button class="pill-btn" style="height:32px" data-open="${k}">Abrir</button></div>`;
     $("allRows").appendChild(r);
   });
   $("allTotal").textContent = fmt(g);
+  $("allVarLine").textContent = formatVars(varietyTotals(all));
 }
 
 document.querySelectorAll(".step button").forEach(b => b.addEventListener("click", () => {
@@ -259,32 +325,46 @@ document.querySelectorAll(".step button").forEach(b => b.addEventListener("click
   $(id).value = Math.max(id === "s" ? -99999 : 0, (+$(id).value || 0) + (+d));
   render();
 }));
-["w","l","m","s","v1Qty","v2Qty"].forEach(id => $(id).addEventListener("input", render));
+["w","l","m","s","v1Qty","v2Qty","v1Name","v2Name"].forEach(id => $(id).addEventListener("input", render));
 document.querySelectorAll("#locSeg .seg-btn").forEach(b => b.addEventListener("click", () => { nave().loc = b.dataset.loc; save(); render(); }));
 document.querySelectorAll("#oriSeg .seg-btn").forEach(b => b.addEventListener("click", () => { nave().ori = b.dataset.ori; save(); render(); }));
 document.querySelectorAll("#capChips .chip").forEach(b => b.addEventListener("click", () => { cap = +b.dataset.cap; render(); }));
-$("naveSel").addEventListener("change", () => { db.active = $("naveSel").value; editId = null; $("btnPlus").textContent = "M+ SUMAR"; $("pot").value = nave().pot || "Alber"; save(); render(); });
+$("naveSel").addEventListener("change", () => { db.active = $("naveSel").value; editId = null; tramos = []; $("btnPlus").textContent = "M+ SUMAR"; $("pot").value = nave().pot || "Alber"; save(); render(); });
+
+$("btnAddTramo").addEventListener("click", () => {
+  const f = +$("filasDesord").value || 0; if (!f) return;
+  const qty = f * cap;
+  tramos.push({ label: `${f}f×${cap}pm`, qty });
+  $("filasDesord").value = ""; render();
+});
+$("btnClearTramos").addEventListener("click", () => { tramos = []; render(); });
+$("tramosList").addEventListener("click", e => { const idx = e.target.dataset.rt; if (idx === undefined) return; tramos.splice(+idx, 1); render(); });
+
+$("btnCalcV2").addEventListener("click", () => {
+  const total = calcCur().total, v1 = +$("v1Qty").value || 0;
+  if (total > 0 && v1 >= 0 && v1 <= total) { $("v2Qty").value = total - v1; render(); }
+});
 
 $("btnPlus").addEventListener("click", () => {
   const c = calcCur(), n = nave(), prev = JSON.stringify(db);
   const item = {
     id: editId || (Date.now().toString(36) + Math.random().toString(36).slice(2,5)),
     type: "cantero", loc: n.loc, ori: n.ori, cap, pot: ($("pot").value || "Alber").trim(),
-    w: c.w, l: c.l, m: c.m, s: c.s, total: c.total,
+    w: c.w, l: c.l, m: c.m, s: c.s, tramos: [...tramos], total: c.total,
     v1Name: $("v1Name").value.trim(), v1: c.v1, v2Name: $("v2Name").value.trim(), v2: c.v2,
     bajas: +$("bajas").value || 0, sinBrotes: +$("sinBrotes").value || 0
   };
   if (editId) { const idx = n.items.findIndex(x => x.id === editId); if (idx > -1) n.items[idx] = item; editId = null; $("btnPlus").textContent = "M+ SUMAR"; }
   else n.items.push(item);
-  n.pot = item.pot; $("m").value = 0; $("s").value = 0; $("v1Qty").value = ""; $("v2Qty").value = ""; $("bajas").value = ""; $("sinBrotes").value = "";
+  n.pot = item.pot; tramos = []; $("m").value = 0; $("s").value = 0; $("v1Qty").value = ""; $("v2Qty").value = ""; $("bajas").value = ""; $("sinBrotes").value = "";
   save(); render(); toast(`Sumado ${fmt(c.total)}`, prev);
 });
 
 $("btnMinus").addEventListener("click", () => {
   const c = calcCur(), val = -Math.abs(c.total); if (!val) return;
   const prev = JSON.stringify(db);
-  nave().items.push({ id: Date.now().toString(36), type: "ajuste", label: "Ajuste M-", total: val });
-  $("m").value = 0; $("s").value = 0; save(); render(); toast(`Restado ${fmt(val)}`, prev);
+  nave().items.push({ id: Date.now().toString(36), type: "ajuste", label: "Ajuste M-", v1Name: $("v1Name").value.trim(), v2Name: $("v2Name").value.trim(), total: val });
+  tramos = []; $("m").value = 0; $("s").value = 0; save(); render(); toast(`Restado ${fmt(val)}`, prev);
 });
 
 $("panelNave").addEventListener("click", e => {
@@ -292,6 +372,7 @@ $("panelNave").addEventListener("click", e => {
   if (eid) {
     const it = n.items.find(x => x.id === eid); if (!it) return;
     editId = it.id; n.loc = it.loc; n.ori = it.ori; cap = it.cap;
+    tramos = Array.isArray(it.tramos) ? [...it.tramos] : [];
     $("w").value = it.w; $("l").value = it.l; $("m").value = it.m; $("s").value = it.s; $("pot").value = it.pot;
     $("v1Name").value = it.v1Name || ""; $("v1Qty").value = it.v1 || ""; $("v2Name").value = it.v2Name || ""; $("v2Qty").value = it.v2 || "";
     $("bajas").value = it.bajas || ""; $("sinBrotes").value = it.sinBrotes || "";
@@ -301,7 +382,7 @@ $("panelNave").addEventListener("click", e => {
 });
 
 $("btnMR").addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
-$("btnAC").addEventListener("click", () => { editId = null; $("btnPlus").textContent = "M+ SUMAR"; $("w").value=13; $("l").value=6; $("m").value=0; $("s").value=0; $("v1Qty").value=""; $("v2Qty").value=""; $("bajas").value=""; $("sinBrotes").value=""; render(); });
+$("btnAC").addEventListener("click", () => { editId = null; tramos = []; $("btnPlus").textContent = "M+ SUMAR"; $("w").value=13; $("l").value=6; $("m").value=0; $("s").value=0; $("v1Qty").value=""; $("v2Qty").value=""; $("bajas").value=""; $("sinBrotes").value=""; render(); });
 $("btnMC").addEventListener("click", () => { if (!confirm(`¿Borrar ${db.active}?`)) return; const prev = JSON.stringify(db); nave().items = []; save(); render(); toast("Nave limpia", prev); });
 $("btnClearAll").addEventListener("click", () => { if (!confirm("¿Vaciar todas las naves?")) return; db.naves = { [db.active]: { loc: "Izq", ori: "Hor.", pot: "Alber", items: [] } }; save(); render(); renderAll(); });
 
@@ -316,13 +397,14 @@ $("btnCopy").addEventListener("click", async () => {
   const lines = ["CONTROL NAVES - VIVERO LOS AROMOS"];
   keys.forEach(k => {
     const items = db.naves[k].items;
-    lines.push(`\n[${k}] Total: ${fmt(items.reduce((a,b)=>a+b.total,0))}`);
+    const total = items.reduce((a,b)=>a+b.total,0);
+    lines.push(`\n[${k}] Total: ${fmt(total)} | ${formatVars(varietyTotals(items))}`);
     items.forEach(i => {
       if (i.type === "cantero") {
         const sp = (i.v1||i.v2) ? ` | ${i.v1Name||"V1"}:${fmt(i.v1)} ${i.v2Name||"V2"}:${fmt(i.v2)}` : "";
         const nt = (i.bajas||i.sinBrotes) ? ` | Baj:${i.bajas||0} SB:${i.sinBrotes||0}` : "";
-        lines.push(`- ${i.loc} ${i.num} (${i.ori}, ${i.pot}): ${fmt(i.total)}${sp}${nt}`);
-      } else lines.push(`- ${i.label}: ${fmt(i.total)}`);
+        lines.push(`- ${i.loc} ${i.num} [${itemVarLabel(i)}] (${i.ori}, ${i.pot}): ${fmt(i.total)}${sp}${nt}`);
+      } else lines.push(`- ${i.label} [${itemVarLabel(i)}]: ${fmt(i.total)}`);
     });
   });
   try { await navigator.clipboard.writeText(lines.join("\n")); $("btnCopy").textContent = "✓ COPIADO"; setTimeout(()=>$("btnCopy").textContent="📋 COPIAR RESUMEN",1400); }
