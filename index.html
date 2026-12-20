@@ -15,7 +15,8 @@
     button, input, select, textarea { font:inherit; }
     button { cursor:pointer; touch-action:manipulation; }
     .app { max-width:720px; margin:auto; padding:max(10px,env(safe-area-inset-top)) 12px 96px; display:flex; flex-direction:column; gap:8px; }
-    .bar { display:grid; grid-template-columns:1fr auto auto auto; gap:6px; align-items:center; }
+    .bar { display:grid; grid-template-columns:1fr auto auto auto auto; gap:6px; align-items:center; }
+    @media (max-width:560px) { .bar { grid-template-columns:1fr 1fr; } #naveSel { grid-column:1 / -1; } }
     select, input.txt { height:44px; border-radius:10px; border:1px solid var(--border); background:var(--surface); color:var(--white); padding:0 10px; font-weight:700; outline:none; width:100%; }
     .pill-btn { height:44px; padding:0 12px; border-radius:10px; border:1px solid var(--border); background:var(--surface2); color:var(--white); font-weight:700; font-size:13px; white-space:nowrap; }
     .pill-btn.active { background:var(--orange); color:#000; border-color:var(--orange); }
@@ -106,6 +107,7 @@
   <div class="bar">
     <select id="naveSel" aria-label="Nave o sección"></select>
     <button type="button" class="pill-btn" id="btnAddNave">+ Nave</button>
+    <button type="button" class="pill-btn" id="btnKeepBase" title="Alternar entre iniciar en 0 o mantener Ancho/Largo">Base: 0</button>
     <button type="button" class="pill-btn active" id="btnViewNave">Nave</button>
     <button type="button" class="pill-btn" id="btnViewAll">Todas</button>
   </div>
@@ -121,8 +123,8 @@
       <div class="display-split">
         <div>
           <div class="total" id="naveTotal">0</div>
-          <div class="sub"><span id="nextTag">Izq 1 · 1.404</span></div>
-          <div class="sub" style="margin-top:4px;"><span>Bandejas: <strong id="effTrays">78</strong> · Base: <strong id="baseVal">1.404</strong></span></div>
+          <div class="sub"><span id="nextTag">Izq 1 · 0</span></div>
+          <div class="sub" style="margin-top:4px;"><span>Bandejas: <strong id="effTrays">0</strong> · Base: <strong id="baseVal">0</strong></span></div>
           <div class="sub" style="margin-top:2px;"><span id="naveAuditNote">Baj: 0 · SB: 0</span></div>
         </div>
         <div class="side-breakdown">
@@ -134,8 +136,8 @@
     </section>
 
     <div class="grid2">
-      <div class="box"><label>Ancho</label><div class="step"><button type="button" data-k="w:-1">−</button><input id="w" type="number" inputmode="numeric" value="13"><button type="button" data-k="w:1">+</button></div></div>
-      <div class="box"><label>Largo</label><div class="step"><button type="button" data-k="l:-1">−</button><input id="l" type="number" inputmode="numeric" value="6"><button type="button" data-k="l:1">+</button></div></div>
+      <div class="box"><label>Ancho</label><div class="step"><button type="button" data-k="w:-1">−</button><input id="w" type="number" inputmode="numeric" value="0"><button type="button" data-k="w:1">+</button></div></div>
+      <div class="box"><label>Largo</label><div class="step"><button type="button" data-k="l:-1">−</button><input id="l" type="number" inputmode="numeric" value="0"><button type="button" data-k="l:1">+</button></div></div>
       <div class="box">
         <label>Portamaceta falt./sobr. (+/-)</label>
         <div class="step"><button type="button" data-k="m:-1">−</button><input id="m" type="number" inputmode="numeric" value="0"><button type="button" data-k="m:1">+</button></div>
@@ -317,8 +319,10 @@ const clone = obj => (typeof structuredClone === "function" ? structuredClone(ob
 const POS_ORDER = { Fondo:0, Medio:1, Frente:2, Suelto:3, Tramo:4 };
 
 let cap = 18, editId = null, draftId = null, manualTotalOverride = null, snap = null, tmr = null, tramos = [];
+let savedBase = { w:0, l:0 };
 let db = {
   active: "Inv.-01",
+  keepBase: false,
   caps: [...DEFAULT_CAPS],
   pots: [...DEFAULT_POTS],
   variedades: [...DEFAULT_VARIEDADES],
@@ -330,6 +334,7 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catc
 
 const getVarSelectVal = selId => { const v = $(selId).value; return (v === "__NONE__" || v === "__NEW__") ? "" : v; };
 const itemPrimaryVar = i => i.v1Name || (i.tramos || []).find(t => t.varName)?.varName || i.v2Name || "";
+const hasMainCalcData = i => Boolean((+i.w || 0) || (+i.l || 0) || (+i.m || 0) || (+i.s || 0) || i.isManual);
 
 function buildCardScale(i) {
   const segs = [];
@@ -366,7 +371,6 @@ function buildCardScale(i) {
   }
 
   const isRightSide = i.loc === "Der";
-  // Izq: Fondo (izq) -> Frente hacia el pasillo (der) | Der: Frente desde el pasillo (izq) -> Fondo (der)
   const orderedSegs = isRightSide ? [...segs].reverse() : segs;
 
   let acc = 0;
@@ -419,6 +423,7 @@ function sanitizeDb(raw) {
   const active = cleanNaves[raw.active] ? raw.active : Object.keys(cleanNaves)[0];
   return {
     active,
+    keepBase: Boolean(raw.keepBase),
     caps: caps.length ? [...new Set(caps)] : [...DEFAULT_CAPS],
     pots: [...DEFAULT_POTS, ...new Set(customPots)],
     variedades: [...DEFAULT_VARIEDADES, ...new Set(customVars)],
@@ -657,6 +662,9 @@ function render() {
   const audit = sumAudit(n.items);
   const { varMap, rows } = collectBreakdown(n.items);
 
+  $("btnKeepBase").textContent = db.keepBase ? "Mantener base" : "Base: 0";
+  $("btnKeepBase").classList.toggle("active", Boolean(db.keepBase));
+
   $("naveTotal").textContent = fmt(sum);
   $("naveTotal").classList.toggle("neg", sum < 0);
   $("effTrays").textContent = fmt(c.effTrays);
@@ -692,20 +700,22 @@ function render() {
             return `<div class="tramo-mini" style="border-left-color:${tst.bg}">${esc(t.pos || "Tramo")} · ${esc(dims)} · ${esc(normPot(t.potName))} ${t.varName ? `[${esc(normVar(t.varName))}]` : ""} (${fmt(t.qty)})</div>`;
           }).join("") + `</div>`
         : "";
+      const hasBase = hasMainCalcData(i);
+      const basePart = hasBase ? `${i.w}×${i.l}·${i.cap}pm·${esc(normPot(i.pot))}` : "";
       const extra = [
-        i._draft ? "Borrador" : "",
         i.m ? (i.m > 0 ? `+${i.m}pm` : `${i.m}pm`) : "",
         (i.v1 || i.v2) ? `${i.v1Name||"V1"}:${fmt(i.v1)} ${i.v2Name||"V2"}:${fmt(i.v2)}` : "",
         (i.bajas || i.sinBrotes) ? `Baj:${i.bajas||0} SB:${i.sinBrotes||0}` : "",
         i.isManual ? "Manual" : ""
       ].filter(Boolean).join(" · ");
+      const subLine = [basePart, extra].filter(Boolean).join(" · ");
       const card = `<div class="card${sc.isScaled ? " is-scaled" : ""}${i._draft ? " is-draft" : ""}" style="background:${sc.bg};color:${sc.fg};border-color:${sc.border}">
         <div class="card-inner">
           <div class="card-top"><span>${esc(i.loc)} ${i.num}</span><span>${esc(i.ori)}</span></div>
           <div class="card-var">Var: ${esc(itemVarLabel(i))}</div>
           ${sc.legend ? `<div class="card-pct">${esc(sc.legend)}</div>` : ""}
           <div class="card-total">${fmt(i.total)}</div>
-          <div class="card-sub">${i.w}×${i.l}·${i.cap}pm·${esc(normPot(i.pot))}${extra ? " · " + esc(extra) : ""}</div>
+          ${subLine ? `<div class="card-sub">${subLine}</div>` : ""}
           ${tramoBlocks}
           <div class="card-btns"><button type="button" data-e="${esc(i.id)}">Editar</button><button type="button" data-d="${esc(i.id)}" style="color:#ff8a80">✕</button></div>
         </div>
@@ -753,10 +763,24 @@ function resetForm(keepPot = true, keepDraft = false) {
   if (!keepDraft) discardDraft();
   editId = null; manualTotalOverride = null; tramos = [];
   $("btnPlus").textContent = "M+ SUMAR";
-  $("w").value = 13; $("l").value = 6; $("m").value = 0; $("s").value = 0;
+  const nextW = db.keepBase ? savedBase.w : 0;
+  const nextL = db.keepBase ? savedBase.l : 0;
+  $("w").value = nextW; $("l").value = nextL; $("m").value = 0; $("s").value = 0;
   $("v1Qty").value = ""; $("v2Qty").value = ""; $("bajas").value = ""; $("sinBrotes").value = "";
   if (!keepPot) $("pot").value = normPot(nave().pot);
 }
+
+$("btnKeepBase").addEventListener("click", () => {
+  db.keepBase = !db.keepBase;
+  if (db.keepBase) {
+    const curW = +$("w").value || 0;
+    const curL = +$("l").value || 0;
+    savedBase = { w: curW || 13, l: curL || 6 };
+    if (!curW && !curL) { $("w").value = savedBase.w; $("l").value = savedBase.l; }
+  }
+  save();
+  render();
+});
 
 $("capChips").addEventListener("click", e => {
   const chip = e.target.dataset.cap;
@@ -776,10 +800,15 @@ document.querySelectorAll(".step button").forEach(b => b.addEventListener("click
   manualTotalOverride = null;
   const [id, d] = b.dataset.k.split(":");
   $(id).value = Math.max((id === "s" || id === "m") ? -99999 : 0, (+$(id).value || 0) + (+d));
+  if (id === "w" || id === "l") savedBase = { w: +$("w").value || 0, l: +$("l").value || 0 };
   render();
 }));
 document.querySelectorAll("[data-qpm]").forEach(b => b.addEventListener("click", () => { manualTotalOverride = null; $("m").value = +b.dataset.qpm; render(); }));
-["w","l","m","s"].forEach(id => $(id).addEventListener("input", () => { manualTotalOverride = null; render(); }));
+["w","l","m","s"].forEach(id => $(id).addEventListener("input", () => {
+  manualTotalOverride = null;
+  if (id === "w" || id === "l") savedBase = { w: +$("w").value || 0, l: +$("l").value || 0 };
+  render();
+}));
 ["v1Qty","v2Qty"].forEach(id => $(id).addEventListener("input", render));
 
 $("potSel").addEventListener("change", () => {
@@ -868,6 +897,7 @@ $("btnPlus").addEventListener("click", () => {
   if (!DEFAULT_POTS.includes(potVal)) db.pots = [...new Set([...db.pots, potVal])];
   const singleTramoVar = tramos.length === 1 ? normVar(tramos[0].varName) : "";
   const v1Name = getVarSelectVal("v1Sel") || singleTramoVar || (tramos[0]?.varName || "");
+  if (c.w || c.l) savedBase = { w: c.w, l: c.l };
   const item = {
     id: editId || draftId || makeId(),
     type:"cantero", loc:n.loc, ori:n.ori, cap, pot:potVal,
@@ -987,7 +1017,10 @@ async function copyText(txt, btn) {
 $("btnCopy").addEventListener("click", () => copyText(buildSummaryText(), $("btnCopy")));
 $("btnCopiarEditado").addEventListener("click", () => copyText($("resumenEditable").value, $("btnCopiarEditado")));
 
-load(); $("pot").value = normPot(nave().pot); render();
+load();
+$("pot").value = normPot(nave().pot);
+resetForm(true, true);
+render();
 </script>
 </body>
 </html>
