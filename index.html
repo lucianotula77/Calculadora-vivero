@@ -40,14 +40,16 @@
     .chip { height: 34px; padding: 0 10px; border-radius: 8px; border: 1px solid transparent; background: var(--surface3); color: var(--white); font-size: 12px; font-weight: 700; }
     .chip.active { background: #593a0c; color: var(--orange); border-color: var(--orange); }
     .chip.edit { background: #121214; border-color: var(--border); color: var(--orange); padding: 0 9px; }
-    .messy-bar { display: grid; grid-template-columns: auto 1fr 1fr auto auto; gap: 6px; align-items: center; margin-top: 6px; }
-    .messy-bar select, .messy-bar input { height: 38px; border-radius: 8px; border: 1px solid var(--border); background: #121214; color: var(--white); padding: 0 7px; font-size: 12px; text-align: center; width: 100%; }
+    .tramo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 6px; }
+    .tramo-grid-2 { display: grid; grid-template-columns: 1fr 1fr auto auto; gap: 6px; margin-top: 6px; align-items: center; }
+    .tramo-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-top: 6px; }
+    .tramo-grid select, .tramo-grid input, .tramo-grid-2 select, .tramo-grid-2 input, .tramo-grid-3 select { height: 38px; border-radius: 8px; border: 1px solid var(--border); background: #121214; color: var(--white); padding: 0 7px; font-size: 12px; text-align: center; width: 100%; }
     .mini-btn { height: 38px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface2); color: var(--orange); font-size: 12px; font-weight: 800; white-space: nowrap; }
     .tramos { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
-    .tramo-row { display: flex; justify-content: space-between; align-items: center; background: #121214; padding: 5px 8px; border-radius: 7px; font-size: 11px; gap: 6px; }
+    .tramo-row { display: flex; justify-content: space-between; align-items: center; background: #121214; padding: 6px 8px; border-radius: 7px; font-size: 11px; gap: 6px; }
     .tramo-row button { background: none; border: none; color: var(--red); font-weight: 800; }
     .audit-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-    .audit-grid input { height: 38px; border-radius: 8px; border: 1px solid var(--border); background: #121214; color: var(--white); padding: 0 8px; font-size: 13px; width: 100%; }
+    .audit-grid select, .audit-grid input { height: 38px; border-radius: 8px; border: 1px solid var(--border); background: #121214; color: var(--white); padding: 0 8px; font-size: 12px; width: 100%; }
     .audit-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
     .delta { font-size: 12px; font-weight: 800; text-align: right; }
     .delta.ok { color: var(--green); }
@@ -106,7 +108,7 @@
     <div class="grid2">
       <div class="box"><label>Ancho</label><div class="step"><button type="button" data-k="w:-1">−</button><input id="w" type="number" inputmode="numeric" value="13"><button type="button" data-k="w:1">+</button></div></div>
       <div class="box"><label>Largo</label><div class="step"><button type="button" data-k="l:-1">−</button><input id="l" type="number" inputmode="numeric" value="6"><button type="button" data-k="l:1">+</button></div></div>
-      <div class="box"><label>Faltantes</label><div class="step"><button type="button" data-k="m:-1">−</button><input id="m" type="number" inputmode="numeric" value="0"><button type="button" data-k="m:1">+</button></div></div>
+      <div class="box"><label>Portamaceta falt./sobr. (+/-)</label><div class="step"><button type="button" data-k="m:-1">−</button><input id="m" type="number" inputmode="numeric" value="0"><button type="button" data-k="m:1">+</button></div></div>
       <div class="box"><label>Sueltas (+/-)</label><div class="step"><button type="button" data-k="s:-1">−</button><input id="s" type="number" inputmode="numeric" value="0"><button type="button" data-k="s:1">+</button></div></div>
     </div>
 
@@ -117,8 +119,9 @@
         <button type="button" class="seg-btn active" data-ori="Hor.">Horizontal</button>
         <button type="button" class="seg-btn" data-ori="Ver.">Vertical</button>
       </div>
-      <input class="txt" id="pot" value="Alber" placeholder="Maceta" style="margin-top:6px;width:100%">
-      <div class="messy-bar">
+      <input class="txt" id="pot" value="Alber" placeholder="Maceta (Alber, CHASICO, TUBETE...)" style="margin-top:6px;width:100%">
+
+      <div class="tramo-grid">
         <select id="trPos" aria-label="Posición del tramo">
           <option>Fondo</option>
           <option>Medio</option>
@@ -127,18 +130,27 @@
         </select>
         <input id="trW" type="number" inputmode="numeric" placeholder="Ancho">
         <input id="trL" type="number" inputmode="numeric" placeholder="Largo">
+      </div>
+      <div class="tramo-grid-2">
+        <input id="trPmDelta" type="number" inputmode="numeric" placeholder="PM falt./sobr. (+/-)">
+        <input id="trLoose" type="number" inputmode="numeric" placeholder="Sueltas tramo (+/-)">
         <button type="button" class="mini-btn" id="btnAddTramo">+ Tramo</button>
         <button type="button" class="mini-btn" id="btnClearTramos">Limpiar</button>
+      </div>
+      <div class="tramo-grid-3">
+        <select id="trVarSel" aria-label="Variedad del tramo"></select>
+        <select id="trPotSel" aria-label="Maceta del tramo"></select>
+        <select id="trCapSel" aria-label="Portamaceta del tramo"></select>
       </div>
       <div class="tramos" id="tramosList"></div>
     </div>
 
     <div class="box">
-      <label>Desglose cantero (no suma 2 veces)</label>
+      <label>Variedades y desglose cantero (no suma 2 veces)</label>
       <div class="audit-grid">
-        <input id="v1Name" placeholder="Var. 1 (ej: HJB)">
+        <select id="v1Sel" aria-label="Variedad 1"></select>
         <input id="v1Qty" type="number" inputmode="numeric" placeholder="Cant. Var. 1">
-        <input id="v2Name" placeholder="Var. 2 (ej: ARBOSANA)">
+        <select id="v2Sel" aria-label="Variedad 2"></select>
         <input id="v2Qty" type="number" inputmode="numeric" placeholder="Cant. Var. 2">
         <input id="bajas" type="number" inputmode="numeric" placeholder="Bajas">
         <input id="sinBrotes" type="number" inputmode="numeric" placeholder="Sin brotes">
@@ -206,6 +218,11 @@
 "use strict";
 const KEY = "canteros_express_v1";
 const DEFAULT_CAPS = [18, 24, 12, 10];
+const DEFAULT_POTS = ["Alber", "CHASICO", "TUBETE", "SOPLADO 1L", "SOPLADO 2L", "SOPLADO 4L", "MACETA 7*7"];
+const DEFAULT_VARIEDADES = [
+  "ARBOSANA", "ARBEQUINA", "I18", "CORATINA", "FRANTOIO", "PICUAL",
+  "CHANGOLOT REAL", "HJB", "MANZANILLA", "LECCINO", "KORONEIKI", "HOJIBLANCA"
+];
 const DEFAULT_NAVES = [
   "Inv.-01", "Inv.-02", "Inv.-03", "Inv.-04", "Inv.-05", "Inv.-06", "Inv.-07", "Inv.-08",
   "Inv.-09", "Inv.-10", "Inv.-11", "Inv.-12", "Inv.-13", "Inv.-14", "Inv.-15",
@@ -223,7 +240,13 @@ const DEFAULT_NAVES = [
 const $ = id => document.getElementById(id);
 const fmt = n => new Intl.NumberFormat("es-AR").format(Math.round(n));
 let cap = 18, editId = null, manualTotalOverride = null, snap = null, tmr = null, tramos = [];
-let db = { active: "Inv.-01", caps: [...DEFAULT_CAPS], naves: { "Inv.-01": { loc: "Izq", ori: "Hor.", pot: "Alber", items: [] } } };
+let db = {
+  active: "Inv.-01",
+  caps: [...DEFAULT_CAPS],
+  pots: [...DEFAULT_POTS],
+  variedades: [...DEFAULT_VARIEDADES],
+  naves: { "Inv.-01": { loc: "Izq", ori: "Hor.", pot: "Alber", items: [] } }
+};
 
 const nave = () => (db.naves[db.active] ||= { loc: "Izq", ori: "Hor.", pot: "Alber", items: [] });
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch(_){} };
@@ -233,6 +256,8 @@ const load = () => {
     if (r && r.naves) {
       db = r;
       if (!Array.isArray(db.caps) || !db.caps.length) db.caps = [...DEFAULT_CAPS];
+      if (!Array.isArray(db.pots) || !db.pots.length) db.pots = [...DEFAULT_POTS];
+      if (!Array.isArray(db.variedades) || !db.variedades.length) db.variedades = [...DEFAULT_VARIEDADES];
       cap = db.caps.includes(cap) ? cap : db.caps[0];
     }
   } catch(_){}
@@ -243,22 +268,124 @@ function toast(msg, prev) {
   clearTimeout(tmr); tmr = setTimeout(() => { $("toast").classList.remove("show"); snap = null; }, 4500);
 }
 
+function getVarSelectVal(selId) {
+  const v = $(selId).value;
+  return (v === "__NONE__" || v === "__NEW__") ? "" : v;
+}
+
+function syncVarietySelects() {
+  const allVars = [...new Set([...DEFAULT_VARIEDADES, ...(db.variedades || [])])];
+  const fill = (sel, allowEmpty) => {
+    const cur = sel.value;
+    sel.innerHTML = "";
+    if (allowEmpty) {
+      const o0 = document.createElement("option");
+      o0.value = "__NONE__"; o0.textContent = "Tramo: sin var.";
+      sel.appendChild(o0);
+    } else {
+      const o0 = document.createElement("option");
+      o0.value = ""; o0.textContent = "Var. (ninguna)";
+      sel.appendChild(o0);
+    }
+    allVars.forEach(v => {
+      const o = document.createElement("option");
+      o.value = v; o.textContent = v;
+      sel.appendChild(o);
+    });
+    const oNew = document.createElement("option");
+    oNew.value = "__NEW__"; oNew.textContent = "+ Nueva variedad...";
+    sel.appendChild(oNew);
+    if (cur && [...sel.options].some(op => op.value === cur)) sel.value = cur;
+    else sel.value = allowEmpty ? "__NONE__" : "";
+  };
+  fill($("trVarSel"), true);
+  fill($("v1Sel"), false);
+  fill($("v2Sel"), false);
+}
+
+function syncTramoPotAndCapSelects() {
+  const potSel = $("trPotSel");
+  const curPot = potSel.value;
+  const allPots = [...new Set([...DEFAULT_POTS, ...(db.pots || [])])];
+  potSel.innerHTML = "";
+  const pSame = document.createElement("option");
+  pSame.value = "__SAME__"; pSame.textContent = "Maceta: misma";
+  potSel.appendChild(pSame);
+  allPots.forEach(p => {
+    const o = document.createElement("option");
+    o.value = p; o.textContent = p;
+    potSel.appendChild(o);
+  });
+  const pNew = document.createElement("option");
+  pNew.value = "__NEW__"; pNew.textContent = "+ Nueva maceta...";
+  potSel.appendChild(pNew);
+  potSel.value = [...potSel.options].some(op => op.value === curPot) ? curPot : "__SAME__";
+
+  const capSel = $("trCapSel");
+  const curCap = capSel.value;
+  const allCaps = [...new Set([...DEFAULT_CAPS, ...(db.caps || []), cap])];
+  capSel.innerHTML = "";
+  const cSame = document.createElement("option");
+  cSame.value = "__SAME__"; cSame.textContent = `PM: misma (${cap})`;
+  capSel.appendChild(cSame);
+  allCaps.forEach(v => {
+    const o = document.createElement("option");
+    o.value = String(v); o.textContent = `${v} PM`;
+    capSel.appendChild(o);
+  });
+  capSel.value = [...capSel.options].some(op => op.value === curCap) ? curCap : "__SAME__";
+}
+
+function handleNewVarSelect(selId) {
+  if ($(selId).value !== "__NEW__") return;
+  const name = prompt("Nombre de la nueva variedad:");
+  if (!name || !name.trim()) {
+    $(selId).value = selId === "trVarSel" ? "__NONE__" : "";
+    return;
+  }
+  const clean = name.trim().toUpperCase();
+  db.variedades = [...new Set([...(db.variedades || []), clean])];
+  save();
+  syncVarietySelects();
+  $(selId).value = clean;
+}
+
+function handleNewPotSelect() {
+  if ($("trPotSel").value !== "__NEW__") return;
+  const name = prompt("Nombre de la nueva maceta (ej: SOPLADO 6L, BANDEJA 32):");
+  if (!name || !name.trim()) {
+    $("trPotSel").value = "__SAME__";
+    return;
+  }
+  const clean = name.trim();
+  db.pots = [...new Set([...(db.pots || []), clean])];
+  save();
+  syncTramoPotAndCapSelects();
+  $("trPotSel").value = clean;
+}
+
 function itemVarLabel(i) {
   const v1 = (i.v1Name || "").trim(), v2 = (i.v2Name || "").trim();
-  if (v1 && v2) return `${v1} + ${v2}`;
-  return v1 || v2 || "Sin var.";
+  const trVars = [...new Set((i.tramos || []).map(t => (t.varName || "").trim()).filter(Boolean))];
+  const base = v1 && v2 ? `${v1} + ${v2}` : (v1 || v2 || "");
+  if (base && trVars.length) return `${base} (${trVars.join(", ")})`;
+  if (trVars.length) return trVars.join(" + ");
+  return base || "Sin var.";
 }
 
 function calcCur() {
-  const w = +$("w").value || 0, l = +$("l").value || 0, m = +$("m").value || 0, s = +$("s").value || 0;
-  const eff = w * l - m, base = eff * cap;
+  const w = +$("w").value || 0, l = +$("l").value || 0;
+  const pmDelta = +$("m").value || 0;
+  const s = +$("s").value || 0;
+  const effTrays = w * l + pmDelta;
+  const base = effTrays * cap;
   const tramosSum = tramos.reduce((a, b) => a + b.qty, 0);
   const computed = base + s + tramosSum;
   const total = manualTotalOverride !== null ? manualTotalOverride : computed;
   const v1 = +$("v1Qty").value || 0, v2 = +$("v2Qty").value || 0;
   const hasSplit = $("v1Qty").value !== "" || $("v2Qty").value !== "";
   const diff = total - (v1 + v2);
-  return { w, l, m, s, eff, base, tramosSum, total, v1, v2, hasSplit, diff };
+  return { w, l, m: pmDelta, s, effTrays, base, tramosSum, total, v1, v2, hasSplit, diff };
 }
 
 function varietyTotals(items) {
@@ -268,6 +395,16 @@ function varietyTotals(items) {
     if ((i.v1 || 0) > 0 || (i.v2 || 0) > 0) {
       if (i.v1) { const k = (i.v1Name || "Var. 1").trim(); map[k] = (map[k] || 0) + i.v1; }
       if (i.v2) { const k = (i.v2Name || "Var. 2").trim(); map[k] = (map[k] || 0) + i.v2; }
+    } else if (Array.isArray(i.tramos) && i.tramos.some(t => t.varName && t.qty)) {
+      const baseQty = (i.w * i.l + (i.m || 0)) * (i.cap || 18) + (i.s || 0);
+      if (baseQty !== 0) {
+        const bk = itemVarLabel({ ...i, tramos: [] });
+        map[bk] = (map[bk] || 0) + baseQty;
+      }
+      i.tramos.forEach(t => {
+        const k = (t.varName || "Sin var.").trim();
+        map[k] = (map[k] || 0) + t.qty;
+      });
     } else {
       const k = itemVarLabel(i);
       map[k] = (map[k] || 0) + i.total;
@@ -291,10 +428,11 @@ function buildSummaryText() {
     lines.push(`\n[${k}] Total: ${fmt(total)} | ${formatVars(varietyTotals(items))}`);
     items.forEach(i => {
       if (i.type === "cantero") {
+        const pmNote = i.m ? ` | PM:${i.m > 0 ? "+" : ""}${i.m}` : "";
         const tr = (i.tramos && i.tramos.length) ? ` | Tramos: ${i.tramos.map(t => t.label).join(" + ")}` : "";
         const sp = (i.v1 || i.v2) ? ` | ${i.v1Name||"V1"}:${fmt(i.v1)} ${i.v2Name||"V2"}:${fmt(i.v2)}` : "";
         const nt = (i.bajas || i.sinBrotes) ? ` | Baj:${i.bajas||0} SB:${i.sinBrotes||0}` : "";
-        lines.push(`- ${i.loc} ${i.num} [${itemVarLabel(i)}] (${i.ori}, ${i.pot}): ${fmt(i.total)}${tr}${sp}${nt}`);
+        lines.push(`- ${i.loc} ${i.num} [${itemVarLabel(i)}] (${i.ori}, ${i.pot}): ${fmt(i.total)}${pmNote}${tr}${sp}${nt}`);
       } else lines.push(`- ${i.label} [${itemVarLabel(i)}]: ${fmt(i.total)}`);
     });
   });
@@ -322,7 +460,7 @@ function renderCaps() {
     b.className = "chip" + (v === cap ? " active" : "");
     b.dataset.cap = String(v);
     b.textContent = String(v);
-    b.addEventListener("click", () => { cap = v; manualTotalOverride = null; renderCaps(); render(); });
+    b.addEventListener("click", () => { cap = v; manualTotalOverride = null; syncTramoPotAndCapSelects(); renderCaps(); render(); });
     box.appendChild(b);
   });
   const editBtn = document.createElement("button");
@@ -343,6 +481,7 @@ function renderCaps() {
     cap = val;
     manualTotalOverride = null;
     save();
+    syncTramoPotAndCapSelects();
     renderCaps();
     render();
   });
@@ -359,19 +498,20 @@ function renderTramos() {
   tramos.forEach((t, idx) => {
     const r = document.createElement("div");
     r.className = "tramo-row";
-    r.innerHTML = `<span>${t.label}</span><strong>${fmt(t.qty)}</strong><button data-rt="${idx}">✕</button>`;
+    r.innerHTML = `<span>${t.label}</span><strong style="color:${t.qty<0?'var(--red)':'var(--orange)'}">${fmt(t.qty)}</strong><button data-rt="${idx}">✕</button>`;
     $("tramosList").appendChild(r);
   });
 }
 
 function render() {
   syncNaveSelect();
+  syncTramoPotAndCapSelects();
   const n = nave(); renum();
   const c = calcCur();
   const sum = n.items.reduce((a, b) => a + b.total, 0);
   $("naveTotal").textContent = fmt(sum);
   $("naveTotal").classList.toggle("neg", sum < 0);
-  $("effTrays").textContent = fmt(c.eff);
+  $("effTrays").textContent = fmt(c.effTrays);
   $("baseVal").textContent = fmt(c.base);
   const nextNum = n.items.filter(i => i.type === "cantero" && i.loc === n.loc).length + 1;
   const tag = manualTotalOverride !== null ? "Manual" : `${n.loc} ${nextNum}`;
@@ -394,14 +534,19 @@ function render() {
       d.className = "card";
       const varTxt = itemVarLabel(i);
       const tramoTxt = (i.tramos && i.tramos.length)
-        ? " + " + i.tramos.map(t => `${t.pos ? t.pos + " " : ""}${t.w && t.l ? t.w + "×" + t.l : t.label}`).join(" + ")
+        ? " + " + i.tramos.map(t => {
+            const dims = t.w && t.l ? `${t.w}×${t.l}` : t.label;
+            const meta = [t.pos, dims, t.potName, t.cap ? `${t.cap}pm` : "", t.varName ? `[${t.varName}]` : ""].filter(Boolean).join(" ");
+            return meta;
+          }).join(" + ")
         : "";
+      const pmTxt = i.m ? (i.m > 0 ? `+${i.m}pm` : `${i.m}pm`) : "";
       const splitTxt = (i.v1 || i.v2) ? ` · ${i.v1Name||"V1"}:${fmt(i.v1)} ${i.v2Name||"V2"}:${fmt(i.v2)}` : "";
       const noteTxt = (i.bajas || i.sinBrotes) ? ` · Baj:${i.bajas||0} SB:${i.sinBrotes||0}` : "";
       d.innerHTML = `<div class="card-top"><span>${i.loc} ${i.num}</span><span>${i.ori}</span></div>
         <div class="card-var">Var: ${varTxt}</div>
         <div class="card-total">${fmt(i.total)}</div>
-        <div class="card-sub">${i.w}×${i.l}${tramoTxt}${i.m?"-"+i.m:""}·${i.cap}pm·${i.pot}${splitTxt}${noteTxt}</div>
+        <div class="card-sub">${i.w}×${i.l}${pmTxt}${tramoTxt}·${i.cap}pm·${i.pot}${splitTxt}${noteTxt}</div>
         <div class="card-btns"><button data-e="${i.id}">Editar</button><button data-d="${i.id}" style="color:var(--red)">✕</button></div>`;
       (i.loc === "Izq" ? $("colIzq") : $("colDer")).appendChild(d);
     } else {
@@ -435,13 +580,23 @@ function renderAll() {
 document.querySelectorAll(".step button").forEach(b => b.addEventListener("click", () => {
   manualTotalOverride = null;
   const [id, d] = b.dataset.k.split(":");
-  $(id).value = Math.max(id === "s" ? -99999 : 0, (+$(id).value || 0) + (+d));
+  const min = (id === "s" || id === "m") ? -99999 : 0;
+  $(id).value = Math.max(min, (+$(id).value || 0) + (+d));
   render();
 }));
-["w","l","m","s","v1Qty","v2Qty","v1Name","v2Name"].forEach(id => $(id).addEventListener("input", () => {
+["w","l","m","s","v1Qty","v2Qty"].forEach(id => $(id).addEventListener("input", () => {
   if (["w","l","m","s"].includes(id)) manualTotalOverride = null;
   render();
 }));
+["trVarSel","v1Sel","v2Sel"].forEach(id => $(id).addEventListener("change", () => {
+  handleNewVarSelect(id);
+  render();
+}));
+$("trPotSel").addEventListener("change", () => {
+  handleNewPotSelect();
+  render();
+});
+$("trCapSel").addEventListener("change", () => render());
 document.querySelectorAll("#locSeg .seg-btn").forEach(b => b.addEventListener("click", () => { nave().loc = b.dataset.loc; save(); render(); }));
 document.querySelectorAll("#oriSeg .seg-btn").forEach(b => b.addEventListener("click", () => { nave().ori = b.dataset.ori; save(); render(); }));
 $("naveSel").addEventListener("change", () => { db.active = $("naveSel").value; editId = null; manualTotalOverride = null; tramos = []; $("btnPlus").textContent = "M+ SUMAR"; $("pot").value = nave().pot || "Alber"; save(); render(); });
@@ -458,13 +613,28 @@ $("btnAddNave").addEventListener("click", () => {
 
 $("btnAddTramo").addEventListener("click", () => {
   const tw = +$("trW").value || 0, tl = +$("trL").value || 0;
-  if (!tw || !tl) return;
+  const pmDelta = +$("trPmDelta").value || 0;
+  const loose = +$("trLoose").value || 0;
+  const varName = getVarSelectVal("trVarSel");
+  const potRaw = $("trPotSel").value;
+  const potName = (potRaw === "__SAME__" || potRaw === "__NEW__") ? (($("pot").value || "Alber").trim()) : potRaw;
+  const capRaw = $("trCapSel").value;
+  const tCap = capRaw === "__SAME__" ? cap : (+capRaw || cap);
+  if (!tw && !tl && !pmDelta && !loose) return;
   manualTotalOverride = null;
   const pos = $("trPos").value || "Tramo";
   const ori = nave().ori || "Hor.";
-  const qty = tw * tl * cap;
-  tramos.push({ pos, w: tw, l: tl, cap, ori, label: `${pos} ${tw}×${tl}·${cap}pm (${ori})`, qty });
-  $("trW").value = ""; $("trL").value = "";
+  const gridTrays = (tw && tl) ? (tw * tl) : 0;
+  const qty = (gridTrays + pmDelta) * tCap + loose;
+  const parts = [`${pos}`];
+  if (tw || tl) parts.push(`${tw}×${tl}`);
+  if (pmDelta) parts.push(`${pmDelta > 0 ? "+" : ""}${pmDelta}pm`);
+  if (loose) parts.push(`${loose > 0 ? "+" : ""}${loose}s`);
+  parts.push(`${tCap}pm (${ori})`);
+  if (potName) parts.push(potName);
+  if (varName) parts.push(`[${varName}]`);
+  tramos.push({ pos, w: tw, l: tl, pmDelta, loose, varName, potName, cap: tCap, ori, label: parts.join(" "), qty });
+  $("trW").value = ""; $("trL").value = ""; $("trPmDelta").value = ""; $("trLoose").value = "";
   render();
 });
 $("btnClearTramos").addEventListener("click", () => { tramos = []; manualTotalOverride = null; render(); });
@@ -487,11 +657,14 @@ $("btnTotalManual").addEventListener("click", () => {
 
 $("btnPlus").addEventListener("click", () => {
   const c = calcCur(), n = nave(), prev = JSON.stringify(db);
+  const v1Name = getVarSelectVal("v1Sel"), v2Name = getVarSelectVal("v2Sel");
+  const potVal = ($("pot").value || "Alber").trim();
+  db.pots = [...new Set([...(db.pots || []), potVal])];
   const item = {
     id: editId || (Date.now().toString(36) + Math.random().toString(36).slice(2,5)),
-    type: "cantero", loc: n.loc, ori: n.ori, cap, pot: ($("pot").value || "Alber").trim(),
+    type: "cantero", loc: n.loc, ori: n.ori, cap, pot: potVal,
     w: c.w, l: c.l, m: c.m, s: c.s, tramos: [...tramos], total: c.total,
-    v1Name: $("v1Name").value.trim(), v1: c.v1, v2Name: $("v2Name").value.trim(), v2: c.v2,
+    v1Name, v1: c.v1, v2Name, v2: c.v2,
     bajas: +$("bajas").value || 0, sinBrotes: +$("sinBrotes").value || 0
   };
   if (editId) { const idx = n.items.findIndex(x => x.id === editId); if (idx > -1) n.items[idx] = item; editId = null; $("btnPlus").textContent = "M+ SUMAR"; }
@@ -503,7 +676,10 @@ $("btnPlus").addEventListener("click", () => {
 $("btnMinus").addEventListener("click", () => {
   const c = calcCur(), val = -Math.abs(c.total); if (!val) return;
   const prev = JSON.stringify(db);
-  nave().items.push({ id: Date.now().toString(36), type: "ajuste", label: "Ajuste M-", v1Name: $("v1Name").value.trim(), v2Name: $("v2Name").value.trim(), total: val });
+  nave().items.push({
+    id: Date.now().toString(36), type: "ajuste", label: "Ajuste M-",
+    v1Name: getVarSelectVal("v1Sel"), v2Name: getVarSelectVal("v2Sel"), total: val
+  });
   tramos = []; manualTotalOverride = null; $("m").value = 0; $("s").value = 0; save(); render(); toast(`Restado ${fmt(val)}`, prev);
 });
 
@@ -515,9 +691,12 @@ $("panelNave").addEventListener("click", e => {
     if (Array.isArray(db.caps) && !db.caps.includes(cap)) db.caps.push(cap);
     tramos = Array.isArray(it.tramos) ? [...it.tramos] : [];
     $("w").value = it.w; $("l").value = it.l; $("m").value = it.m; $("s").value = it.s; $("pot").value = it.pot;
-    $("v1Name").value = it.v1Name || ""; $("v1Qty").value = it.v1 || ""; $("v2Name").value = it.v2Name || ""; $("v2Qty").value = it.v2 || "";
+    syncVarietySelects();
+    syncTramoPotAndCapSelects();
+    $("v1Sel").value = it.v1Name || ""; $("v1Qty").value = it.v1 || "";
+    $("v2Sel").value = it.v2Name || ""; $("v2Qty").value = it.v2 || "";
     $("bajas").value = it.bajas || ""; $("sinBrotes").value = it.sinBrotes || "";
-    const baseCalc = (it.w * it.l - it.m) * it.cap + it.s + tramos.reduce((a, b) => a + b.qty, 0);
+    const baseCalc = (it.w * it.l + (it.m || 0)) * it.cap + (it.s || 0) + tramos.reduce((a, b) => a + b.qty, 0);
     manualTotalOverride = it.total !== baseCalc ? it.total : null;
     $("btnPlus").textContent = "GUARDAR"; render(); window.scrollTo({ top: 0, behavior: "smooth" });
   }
@@ -549,7 +728,7 @@ async function copyText(txt, btn) {
 $("btnCopy").addEventListener("click", () => copyText(buildSummaryText(), $("btnCopy")));
 $("btnCopiarEditado").addEventListener("click", () => copyText($("resumenEditable").value, $("btnCopiarEditado")));
 
-load(); syncNaveSelect(); $("naveSel").value = db.active; $("pot").value = nave().pot || "Alber"; render();
+load(); syncNaveSelect(); syncVarietySelects(); syncTramoPotAndCapSelects(); $("naveSel").value = db.active; $("pot").value = nave().pot || "Alber"; render();
 </script>
 </body>
 </html>
