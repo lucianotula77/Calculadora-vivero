@@ -24,7 +24,8 @@
     .total.neg { color: var(--red); }
     .sub { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--gray); margin-top: 6px; flex-wrap: wrap; }
     .sub strong { color: var(--orange); }
-    .var-line { margin-top: 8px; padding-top: 8px; border-top: 1px solid #2c2c2e; font-size: 12px; color: #e5e5ea; }
+    .var-line { margin-top: 8px; padding-top: 8px; border-top: 1px solid #2c2c2e; font-size: 12px; color: #e5e5ea; display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+    .var-badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 6px; font-size: 11px; font-weight: 800; border: 1px solid rgba(0,0,0,.22); }
     .seg3, .seg2 { display: grid; gap: 6px; }
     .seg3 { grid-template-columns: repeat(3, 1fr); }
     .seg2 { grid-template-columns: 1fr 1fr; }
@@ -47,7 +48,7 @@
     .tramo-grid select, .tramo-grid input, .tramo-grid-2 select, .tramo-grid-2 input, .tramo-grid-3 select { height: 38px; border-radius: 8px; border: 1px solid var(--border); background: #121214; color: var(--white); padding: 0 7px; font-size: 12px; text-align: center; width: 100%; }
     .mini-btn { height: 38px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface2); color: var(--orange); font-size: 12px; font-weight: 800; white-space: nowrap; }
     .tramos { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
-    .tramo-row { display: flex; justify-content: space-between; align-items: center; background: #121214; padding: 6px 8px; border-radius: 7px; font-size: 11px; gap: 6px; }
+    .tramo-row { display: flex; justify-content: space-between; align-items: center; background: #121214; padding: 6px 8px; border-radius: 7px; font-size: 11px; gap: 6px; border-left: 4px solid var(--orange); }
     .tramo-row button { background: none; border: none; color: var(--red); font-weight: 800; }
     .audit-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
     .audit-grid select, .audit-grid input { height: 38px; border-radius: 8px; border: 1px solid var(--border); background: #121214; color: var(--white); padding: 0 8px; font-size: 12px; width: 100%; }
@@ -64,13 +65,13 @@
     .croquis-cols { display: grid; grid-template-columns: 1fr 16px 1fr; gap: 6px; align-items: start; }
     .aisle { writing-mode: vertical-rl; text-align: center; font-size: 10px; color: var(--gray); letter-spacing: 2px; }
     .col { display: flex; flex-direction: column; gap: 6px; }
-    .card { background: #261a06; border: 1px solid var(--orange); border-radius: 10px; padding: 8px; font-size: 12px; }
+    .card { background: #261a06; border: 2px solid var(--orange); border-radius: 10px; padding: 8px; font-size: 12px; }
     .card-top { display: flex; justify-content: space-between; font-weight: 800; }
-    .card-var { color: var(--green); font-size: 11px; font-weight: 800; margin-top: 2px; }
-    .card-total { font-size: 17px; color: var(--orange); font-weight: 900; font-variant-numeric: tabular-nums; }
-    .card-sub { color: #e5e5ea; font-size: 11px; }
+    .card-var { font-size: 11px; font-weight: 900; margin-top: 2px; }
+    .card-total { font-size: 17px; font-weight: 900; font-variant-numeric: tabular-nums; }
+    .card-sub { font-size: 11px; opacity: .92; }
     .card-btns { display: flex; gap: 4px; margin-top: 5px; }
-    .card-btns button { flex: 1; height: 28px; border-radius: 6px; border: 1px solid rgba(255,255,255,.2); background: rgba(0,0,0,.4); color: var(--white); font-size: 11px; font-weight: 700; }
+    .card-btns button { flex: 1; height: 28px; border-radius: 6px; border: 1px solid rgba(0,0,0,.28); background: rgba(0,0,0,.62); color: #ffffff; font-size: 11px; font-weight: 700; }
     .editor-box textarea { width: 100%; min-height: 150px; border-radius: 10px; border: 1px solid var(--border); background: #121214; color: var(--white); padding: 10px; font-size: 12px; line-height: 1.4; resize: vertical; outline: none; }
     .bottom { display: grid; grid-template-columns: 1fr auto auto; gap: 6px; }
     .copy { height: 46px; border-radius: 11px; border: 1px solid var(--border); background: var(--surface2); color: var(--orange); font-weight: 800; }
@@ -122,7 +123,7 @@
       </div>
       <div class="pot-row">
         <select id="potSel" aria-label="Tipo de maceta"></select>
-        <input class="txt" id="pot" value="Alber" placeholder="Maceta (Alber, CHASICO, TUBETE...)" style="width:100%">
+        <input class="txt" id="pot" value="Alber" placeholder="Maceta (Alber, Maceta 7*7, Soplado 1L...)" style="width:100%">
       </div>
 
       <div class="tramo-grid">
@@ -222,11 +223,31 @@
 "use strict";
 const KEY = "canteros_express_v1";
 const DEFAULT_CAPS = [18, 24, 12, 10];
-const DEFAULT_POTS = ["Alber", "CHASICO", "TUBETE", "SOPLADO 1L", "SOPLADO 2L", "SOPLADO 4L", "MACETA 7*7"];
-const DEFAULT_VARIEDADES = [
-  "ARBOSANA", "ARBEQUINA", "I18", "CORATINA", "FRANTOIO", "PICUAL",
-  "CHANGOLOT REAL", "HJB", "MANZANILLA", "LECCINO", "KORONEIKI", "HOJIBLANCA"
+const DEFAULT_POTS = [
+  "Alber", "Maceta 7*7", "Soplado 1L", "Soplado 2L", "Soplado 4L",
+  "Chasico", "Funes", "Tubete"
 ];
+const VAR_COLORS = {
+  "ARAUCO":     { bg: "#00ff00", fg: "#000000" },
+  "ARBEQUINA":  { bg: "#d9c0cb", fg: "#111111" },
+  "I18":        { bg: "#d9c0cb", fg: "#111111" },
+  "ARBOSANA":   { bg: "#f4ff00", fg: "#000000" },
+  "BARNEA":     { bg: "#6d9eeb", fg: "#000000" },
+  "CORATINA":   { bg: "#00ffff", fg: "#000000" },
+  "CHANGLOT":   { bg: "#9aa0a6", fg: "#000000" },
+  "EMPELTRE":   { bg: "#e8effa", fg: "#111111" },
+  "HOJIBLANCA": { bg: "#e69113", fg: "#000000" },
+  "KORONEIKI":  { bg: "#ff00ff", fg: "#000000" },
+  "PICUAL":     { bg: "#6aa84f", fg: "#000000" },
+  "MANZANILLA": { bg: "#a4c2f4", fg: "#000000" },
+  "OLIANA":     { bg: "#e8effa", fg: "#111111" },
+  "OLMEDO":     { bg: "#e8effa", fg: "#111111" },
+  "NABALI":     { bg: "#ff0000", fg: "#ffffff" },
+  "FRANTOIO":   { bg: "#ffd966", fg: "#000000" },
+  "LECCINO":    { bg: "#93c47d", fg: "#000000" },
+  "HJB":        { bg: "#b4a7d6", fg: "#000000" }
+};
+const DEFAULT_VARIEDADES = Object.keys(VAR_COLORS);
 const DEFAULT_NAVES = [
   "Inv.-01", "Inv.-02", "Inv.-03", "Inv.-04", "Inv.-05", "Inv.-06", "Inv.-07", "Inv.-08",
   "Inv.-09", "Inv.-10", "Inv.-11", "Inv.-12", "Inv.-13", "Inv.-14", "Inv.-15",
@@ -266,6 +287,11 @@ const load = () => {
     }
   } catch(_){}
 };
+
+function varStyle(name) {
+  const k = String(name || "").trim().toUpperCase();
+  return VAR_COLORS[k] || { bg: "#261a06", fg: "#ffffff" };
+}
 
 function toast(msg, prev) {
   snap = prev; $("toastMsg").textContent = msg; $("toast").classList.add("show");
@@ -373,7 +399,7 @@ function handleNewVarSelect(selId) {
 
 function handleNewPotSelect() {
   if ($("trPotSel").value !== "__NEW__") return;
-  const name = prompt("Nombre de la nueva maceta (ej: SOPLADO 6L, BANDEJA 32):");
+  const name = prompt("Nombre de la nueva maceta (ej: Soplado 6L, Maceta 7*7):");
   if (!name || !name.trim()) {
     $("trPotSel").value = "__SAME__";
     return;
@@ -393,6 +419,15 @@ function itemVarLabel(i) {
   if (base && trVars.length) return `${base} (${trVars.join(", ")})`;
   if (trVars.length) return trVars.join(" + ");
   return base || "Sin var.";
+}
+
+function itemPrimaryVar(i) {
+  if (i.v1Name) return i.v1Name;
+  if (Array.isArray(i.tramos)) {
+    const t = i.tramos.find(x => x.varName);
+    if (t) return t.varName;
+  }
+  return i.v2Name || "";
 }
 
 function calcCur() {
@@ -433,6 +468,21 @@ function varietyTotals(items) {
     }
   });
   return map;
+}
+
+function renderVarBadges(target, map) {
+  const entries = Object.entries(map);
+  if (!entries.length) { target.textContent = "Variedades: —"; return; }
+  target.innerHTML = "<span>Variedades:</span>";
+  entries.forEach(([k, v]) => {
+    const st = varStyle(k);
+    const span = document.createElement("span");
+    span.className = "var-badge";
+    span.style.background = st.bg;
+    span.style.color = st.fg;
+    span.textContent = `${k} ${fmt(v)}`;
+    target.appendChild(span);
+  });
 }
 
 function formatVars(map) {
@@ -518,8 +568,10 @@ function renum() {
 function renderTramos() {
   $("tramosList").innerHTML = "";
   tramos.forEach((t, idx) => {
+    const st = varStyle(t.varName);
     const r = document.createElement("div");
     r.className = "tramo-row";
+    r.style.borderLeftColor = st.bg;
     r.innerHTML = `<span>${t.label}</span><strong style="color:${t.qty<0?'var(--red)':'var(--orange)'}">${fmt(t.qty)}</strong><button data-rt="${idx}">✕</button>`;
     $("tramosList").appendChild(r);
   });
@@ -539,7 +591,7 @@ function render() {
   const nextNum = n.items.filter(i => i.type === "cantero" && i.loc === n.loc).length + 1;
   const tag = manualTotalOverride !== null ? "Manual" : `${n.loc} ${nextNum}`;
   $("nextTag").textContent = `${editId ? "Editando" : tag} · ${fmt(c.total)}`;
-  $("naveVarLine").textContent = formatVars(varietyTotals(n.items));
+  renderVarBadges($("naveVarLine"), varietyTotals(n.items));
   $("deltaTxt").textContent = c.hasSplit ? (c.diff === 0 ? "Cierre OK (Δ 0)" : `Diferencia: ${fmt(c.diff)}`) : "Sin desglose";
   $("deltaTxt").className = "delta " + (c.hasSplit ? (c.diff === 0 ? "ok" : "warn") : "");
 
@@ -553,8 +605,12 @@ function render() {
   n.items.forEach(i => {
     if (i.type === "cantero" && (i.loc === "Izq" || i.loc === "Der")) {
       if (i.loc === "Izq") sIzq += i.total; else sDer += i.total;
+      const st = varStyle(itemPrimaryVar(i));
       const d = document.createElement("div");
       d.className = "card";
+      d.style.background = st.bg;
+      d.style.color = st.fg;
+      d.style.borderColor = st.bg;
       const varTxt = itemVarLabel(i);
       const tramoTxt = (i.tramos && i.tramos.length)
         ? " + " + i.tramos.map(t => {
@@ -569,7 +625,7 @@ function render() {
         <div class="card-var">Var: ${varTxt}</div>
         <div class="card-total">${fmt(i.total)}</div>
         <div class="card-sub">${i.w}×${i.l}${pmTxt}${tramoTxt}·${i.cap}pm·${i.pot}${splitTxt}${noteTxt}</div>
-        <div class="card-btns"><button data-e="${i.id}">Editar</button><button data-d="${i.id}" style="color:var(--red)">✕</button></div>`;
+        <div class="card-btns"><button data-e="${i.id}">Editar</button><button data-d="${i.id}" style="color:#ff8a80">✕</button></div>`;
       (i.loc === "Izq" ? $("colIzq") : $("colDer")).appendChild(d);
     } else {
       const r = document.createElement("div");
@@ -596,7 +652,7 @@ function renderAll() {
     $("allRows").appendChild(r);
   });
   $("allTotal").textContent = fmt(g);
-  $("allVarLine").textContent = formatVars(varietyTotals(all));
+  renderVarBadges($("allVarLine"), varietyTotals(all));
 }
 
 document.querySelectorAll(".step button").forEach(b => b.addEventListener("click", () => {
@@ -612,7 +668,7 @@ document.querySelectorAll(".step button").forEach(b => b.addEventListener("click
 }));
 $("potSel").addEventListener("change", () => {
   if ($("potSel").value === "__NEW__") {
-    const name = prompt("Nombre de la nueva maceta (ej: SOPLADO 6L, BANDEJA 32):");
+    const name = prompt("Nombre de la nueva maceta (ej: Soplado 6L, Maceta 7*7):");
     if (!name || !name.trim()) { syncPotSelect(); return; }
     const clean = name.trim();
     db.pots = [...new Set([...(db.pots || []), clean])];
