@@ -36,9 +36,10 @@
     .step { display: grid; grid-template-columns: 42px 1fr 42px; gap: 5px; }
     .step button { height: 44px; border-radius: 9px; border: 1px solid var(--border); background: var(--surface2); color: var(--white); font-size: 20px; font-weight: 700; }
     .step input { width: 100%; height: 44px; border-radius: 9px; border: none; background: #121214; color: var(--white); text-align: center; font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
-    .chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; align-items: center; }
     .chip { height: 34px; padding: 0 10px; border-radius: 8px; border: 1px solid transparent; background: var(--surface3); color: var(--white); font-size: 12px; font-weight: 700; }
     .chip.active { background: #593a0c; color: var(--orange); border-color: var(--orange); }
+    .chip.edit { background: #121214; border-color: var(--border); color: var(--orange); padding: 0 9px; }
     .messy-bar { display: grid; grid-template-columns: auto 1fr 1fr auto auto; gap: 6px; align-items: center; margin-top: 6px; }
     .messy-bar select, .messy-bar input { height: 38px; border-radius: 8px; border: 1px solid var(--border); background: #121214; color: var(--white); padding: 0 7px; font-size: 12px; text-align: center; width: 100%; }
     .mini-btn { height: 38px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface2); color: var(--orange); font-size: 12px; font-weight: 800; white-space: nowrap; }
@@ -117,12 +118,7 @@
 
     <div class="box">
       <label>Portamaceta / Disposición</label>
-      <div class="chips" id="capChips">
-        <button type="button" class="chip active" data-cap="18">18</button>
-        <button type="button" class="chip" data-cap="24">24</button>
-        <button type="button" class="chip" data-cap="12">12</button>
-        <button type="button" class="chip" data-cap="10">10</button>
-      </div>
+      <div class="chips" id="capChips"></div>
       <div class="seg2" style="margin-top:6px" id="oriSeg">
         <button type="button" class="seg-btn active" data-ori="Hor.">Horizontal</button>
         <button type="button" class="seg-btn" data-ori="Ver.">Vertical</button>
@@ -215,14 +211,24 @@
 <script>
 "use strict";
 const KEY = "canteros_express_v1";
+const DEFAULT_CAPS = [18, 24, 12, 10];
 const $ = id => document.getElementById(id);
 const fmt = n => new Intl.NumberFormat("es-AR").format(Math.round(n));
 let cap = 18, editId = null, manualTotalOverride = null, snap = null, tmr = null, tramos = [];
-let db = { active: "Inv.-01", naves: { "Inv.-01": { loc: "Izq", ori: "Hor.", pot: "Alber", items: [] } } };
+let db = { active: "Inv.-01", caps: [...DEFAULT_CAPS], naves: { "Inv.-01": { loc: "Izq", ori: "Hor.", pot: "Alber", items: [] } } };
 
 const nave = () => (db.naves[db.active] ||= { loc: "Izq", ori: "Hor.", pot: "Alber", items: [] });
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch(_){} };
-const load = () => { try { const r = JSON.parse(localStorage.getItem(KEY)); if (r && r.naves) db = r; } catch(_){} };
+const load = () => {
+  try {
+    const r = JSON.parse(localStorage.getItem(KEY));
+    if (r && r.naves) {
+      db = r;
+      if (!Array.isArray(db.caps) || !db.caps.length) db.caps = [...DEFAULT_CAPS];
+      cap = db.caps.includes(cap) ? cap : db.caps[0];
+    }
+  } catch(_){}
+};
 
 function toast(msg, prev) {
   snap = prev; $("toastMsg").textContent = msg; $("toast").classList.add("show");
@@ -298,6 +304,42 @@ function syncNaveSelect() {
   sel.value = db.active || cur;
 }
 
+function renderCaps() {
+  const box = $("capChips");
+  box.innerHTML = "";
+  (db.caps || DEFAULT_CAPS).forEach(v => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "chip" + (v === cap ? " active" : "");
+    b.dataset.cap = String(v);
+    b.textContent = String(v);
+    b.addEventListener("click", () => { cap = v; manualTotalOverride = null; renderCaps(); render(); });
+    box.appendChild(b);
+  });
+  const editBtn = document.createElement("button");
+  editBtn.type = "button";
+  editBtn.className = "chip edit";
+  editBtn.id = "btnEditCap";
+  editBtn.title = "Editar portamaceta";
+  editBtn.textContent = "✎";
+  editBtn.addEventListener("click", () => {
+    const raw = prompt("Valor de portamaceta (ej: 15, 20, 30):", String(cap));
+    if (raw === null) return;
+    const val = Math.round(Number(String(raw).replace(",", ".")));
+    if (!Number.isFinite(val) || val <= 0) return;
+    db.caps ||= [...DEFAULT_CAPS];
+    const idx = db.caps.indexOf(cap);
+    if (idx > -1) db.caps[idx] = val;
+    else db.caps[0] = val;
+    cap = val;
+    manualTotalOverride = null;
+    save();
+    renderCaps();
+    render();
+  });
+  box.appendChild(editBtn);
+}
+
 function renum() {
   const c = { Izq: 0, Der: 0, "Cant.": 0 };
   nave().items.forEach(i => { if (i.type === "cantero") { c[i.loc] = (c[i.loc] || 0) + 1; i.num = c[i.loc]; } });
@@ -331,7 +373,7 @@ function render() {
 
   document.querySelectorAll("#locSeg .seg-btn").forEach(b => b.classList.toggle("active", b.dataset.loc === n.loc));
   document.querySelectorAll("#oriSeg .seg-btn").forEach(b => b.classList.toggle("active", b.dataset.ori === n.ori));
-  document.querySelectorAll("#capChips .chip").forEach(b => b.classList.toggle("active", +b.dataset.cap === cap));
+  renderCaps();
   renderTramos();
 
   let sIzq = 0, sDer = 0;
@@ -391,7 +433,6 @@ document.querySelectorAll(".step button").forEach(b => b.addEventListener("click
 }));
 document.querySelectorAll("#locSeg .seg-btn").forEach(b => b.addEventListener("click", () => { nave().loc = b.dataset.loc; save(); render(); }));
 document.querySelectorAll("#oriSeg .seg-btn").forEach(b => b.addEventListener("click", () => { nave().ori = b.dataset.ori; save(); render(); }));
-document.querySelectorAll("#capChips .chip").forEach(b => b.addEventListener("click", () => { cap = +b.dataset.cap; manualTotalOverride = null; render(); }));
 $("naveSel").addEventListener("change", () => { db.active = $("naveSel").value; editId = null; manualTotalOverride = null; tramos = []; $("btnPlus").textContent = "M+ SUMAR"; $("pot").value = nave().pot || "Alber"; save(); render(); });
 
 $("btnAddNave").addEventListener("click", () => {
@@ -460,6 +501,7 @@ $("panelNave").addEventListener("click", e => {
   if (eid) {
     const it = n.items.find(x => x.id === eid); if (!it) return;
     editId = it.id; n.loc = it.loc; n.ori = it.ori; cap = it.cap;
+    if (Array.isArray(db.caps) && !db.caps.includes(cap)) db.caps.push(cap);
     tramos = Array.isArray(it.tramos) ? [...it.tramos] : [];
     $("w").value = it.w; $("l").value = it.l; $("m").value = it.m; $("s").value = it.s; $("pot").value = it.pot;
     $("v1Name").value = it.v1Name || ""; $("v1Qty").value = it.v1 || ""; $("v2Name").value = it.v2Name || ""; $("v2Qty").value = it.v2 || "";
