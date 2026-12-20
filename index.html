@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#000000">
   <title>Canteros Express | Control NAVES</title>
   <style>
@@ -29,8 +29,10 @@
     .side-breakdown { background:#121214; border:1px solid #2c2c2e; border-radius:11px; padding:8px; max-height:168px; overflow-y:auto; display:flex; flex-direction:column; gap:4px; }
     .side-title { font-size:10px; text-transform:uppercase; letter-spacing:.5px; color:var(--gray); font-weight:700; }
     .bd-row { display:grid; grid-template-columns:1fr auto; gap:6px; align-items:center; padding:4px 6px; border-radius:6px; font-size:11px; border-left:4px solid var(--orange); background:#1c1c1e; }
+    .bd-row.adj { border-left-color:var(--red); }
     .bd-meta { font-size:10px; color:var(--gray); margin-top:1px; }
     .bd-qty { font-weight:900; color:var(--white); font-variant-numeric:tabular-nums; font-size:12px; }
+    .bd-qty.neg { color:var(--red); }
     .var-line { margin-top:8px; padding-top:8px; border-top:1px solid #2c2c2e; font-size:12px; color:#e5e5ea; display:flex; flex-wrap:wrap; gap:5px; align-items:center; }
     .var-badge { display:inline-flex; align-items:center; padding:2px 7px; border-radius:6px; font-size:11px; font-weight:800; border:1px solid rgba(0,0,0,.22); }
     .seg3, .seg2 { display:grid; gap:6px; }
@@ -81,9 +83,9 @@
     .card-total { font-size:17px; font-weight:900; font-variant-numeric:tabular-nums; }
     .card-sub { font-size:11px; opacity:.92; }
     .tramo-blocks { display:flex; flex-direction:column; gap:3px; margin-top:5px; }
-    .tramo-mini { background:rgba(0,0,0,.58); color:#fff; border-left:4px solid #fff; border-radius:5px; padding:3px 5px; font-size:10px; line-height:1.25; }
+    .tramo-mini { background:rgba(0,0,0,.72); color:#fff; border-left:4px solid var(--orange); border-radius:5px; padding:3px 5px; font-size:10px; line-height:1.25; }
     .card-btns { display:flex; gap:4px; margin-top:5px; }
-    .card-btns button { flex:1; height:28px; border-radius:6px; border:1px solid rgba(0,0,0,.28); background:rgba(0,0,0,.65); color:#fff; font-size:11px; font-weight:700; }
+    .card-btns button { flex:1; height:28px; border-radius:6px; border:1px solid rgba(255,255,255,.16); background:rgba(0,0,0,.78); color:#fff; font-size:11px; font-weight:700; }
     .editor-box textarea { width:100%; min-height:160px; border-radius:10px; border:1px solid var(--border); background:#121214; color:var(--white); padding:10px; font-size:12px; line-height:1.4; resize:vertical; outline:none; }
     .utils-row { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }
     .bottom { display:grid; grid-template-columns:1fr auto auto; gap:6px; }
@@ -117,6 +119,7 @@
           <div class="total" id="naveTotal">0</div>
           <div class="sub"><span id="nextTag">Izq 1 · 1.404</span></div>
           <div class="sub" style="margin-top:4px;"><span>Bandejas: <strong id="effTrays">78</strong> · Base: <strong id="baseVal">1.404</strong></span></div>
+          <div class="sub" style="margin-top:2px;"><span id="naveAuditNote">Baj: 0 · SB: 0</span></div>
         </div>
         <div class="side-breakdown">
           <div class="side-title">Variedad · Ubicación · Maceta</div>
@@ -223,6 +226,7 @@
       <div>
         <div class="total" id="allTotal">0</div>
         <div class="sub"><span>Total general de naves</span></div>
+        <div class="sub" style="margin-top:2px;"><span id="allAuditNote">Baj: 0 · SB: 0</span></div>
       </div>
       <div class="side-breakdown">
         <div class="side-title">Variedad · Ubicación · Maceta</div>
@@ -292,12 +296,19 @@ const DEFAULT_NAVES = [
 ];
 
 const $ = id => document.getElementById(id);
-const fmt = n => new Intl.NumberFormat("es-AR").format(Math.round(n));
+const fmt = n => new Intl.NumberFormat("es-AR").format(Math.round(+n || 0));
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
-const normPot = p => { const s = String(p || "").trim(); return s ? (POT_ALIASES[s.toLowerCase()] || s) : "Alber"; };
-const normVar = v => String(v || "").trim().toUpperCase();
+const normPot = p => { const s = String(p || "").trim().replace(/\s+/g, " "); return s ? (POT_ALIASES[s.toLowerCase()] || s) : "Alber"; };
+const normVar = v => String(v || "").trim().replace(/\s+/g, " ").toUpperCase();
 const varStyle = name => VAR_COLORS[normVar(name)] || { bg:"#261a06", fg:"#fff" };
 const sumItems = items => (items || []).reduce((a, b) => a + (+b.total || 0), 0);
+const sumAudit = items => (items || []).reduce((acc, b) => {
+  acc.baj += Math.max(0, +b.bajas || 0);
+  acc.sb += Math.max(0, +b.sinBrotes || 0);
+  return acc;
+}, { baj:0, sb:0 });
+const makeId = () => `${Date.now().toString(36)}_${Math.random().toString(36).slice(2,7)}`;
+const clone = obj => (typeof structuredClone === "function" ? structuredClone(obj) : JSON.parse(JSON.stringify(obj)));
 
 let cap = 18, editId = null, manualTotalOverride = null, snap = null, tmr = null, tramos = [];
 let db = {
@@ -309,24 +320,47 @@ let db = {
 };
 
 const nave = () => (db.naves[db.active] ||= { loc:"Izq", ori:"Hor.", pot:"Alber", items:[] });
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch(_){} };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch(_){ toast("Aviso: sin espacio en almacenamiento local", null); } };
+
+function sanitizeDb(raw) {
+  if (!raw || typeof raw !== "object" || !raw.naves || typeof raw.naves !== "object") return null;
+  const cleanNaves = {};
+  for (const [k, v] of Object.entries(raw.naves)) {
+    const name = String(k || "").trim();
+    if (!name || !v || typeof v !== "object") continue;
+    const items = Array.isArray(v.items) ? v.items.filter(i => i && typeof i === "object" && Number.isFinite(+i.total)).map(i => ({
+      ...i,
+      id: String(i.id || makeId()),
+      total: Math.round(+i.total),
+      tramos: Array.isArray(i.tramos) ? i.tramos.map(t => ({ ...t, qty: Math.round(+t?.qty || 0) })) : []
+    })) : [];
+    cleanNaves[name] = {
+      loc: ["Izq","Der","Cant."].includes(v.loc) ? v.loc : "Izq",
+      ori: ["Hor.","Ver."].includes(v.ori) ? v.ori : "Hor.",
+      pot: normPot(v.pot),
+      items
+    };
+  }
+  if (!Object.keys(cleanNaves).length) cleanNaves["Inv.-01"] = { loc:"Izq", ori:"Hor.", pot:"Alber", items:[] };
+  const caps = Array.isArray(raw.caps) && raw.caps.length ? raw.caps.map(x => Math.round(+x)).filter(x => x > 0) : [...DEFAULT_CAPS];
+  const customPots = (Array.isArray(raw.pots) ? raw.pots : []).map(normPot).filter(p => !DEFAULT_POTS.includes(p));
+  const customVars = (Array.isArray(raw.variedades) ? raw.variedades : []).map(normVar).filter(v => v && !DEFAULT_VARIEDADES.includes(v));
+  const active = cleanNaves[raw.active] ? raw.active : Object.keys(cleanNaves)[0];
+  return {
+    active,
+    caps: caps.length ? [...new Set(caps)] : [...DEFAULT_CAPS],
+    pots: [...DEFAULT_POTS, ...new Set(customPots)],
+    variedades: [...DEFAULT_VARIEDADES, ...new Set(customVars)],
+    naves: cleanNaves
+  };
+}
 
 function load() {
   try {
     const r = JSON.parse(localStorage.getItem(KEY));
-    if (!r || typeof r !== "object" || !r.naves) return;
-    db = r;
-    if (!Array.isArray(db.caps) || !db.caps.length) db.caps = [...DEFAULT_CAPS];
-    const customPots = (Array.isArray(db.pots) ? db.pots : []).map(normPot).filter(p => !DEFAULT_POTS.includes(p));
-    db.pots = [...DEFAULT_POTS, ...new Set(customPots)];
-    const customVars = (Array.isArray(db.variedades) ? db.variedades : []).map(normVar).filter(v => v && !DEFAULT_VARIEDADES.includes(v));
-    db.variedades = [...DEFAULT_VARIEDADES, ...new Set(customVars)];
-    Object.values(db.naves).forEach(n => {
-      if (!n) return;
-      n.pot = normPot(n.pot);
-      n.items = Array.isArray(n.items) ? n.items : [];
-    });
-    if (!db.naves[db.active]) db.active = Object.keys(db.naves)[0] || "Inv.-01";
+    const clean = sanitizeDb(r);
+    if (!clean) return;
+    db = clean;
     cap = db.caps.includes(cap) ? cap : db.caps[0];
   } catch(_){}
 }
@@ -398,35 +432,41 @@ function calcCur() {
 function collectBreakdown(items, includeNavePrefix = false) {
   const varMap = {};
   const detailMap = {};
-  const add = (vName, loc, pot, qty) => {
+  const add = (vName, loc, pot, qty, isAdj = false) => {
     if (!qty) return;
-    const v = normVar(vName) || "SIN VAR.";
+    const v = isAdj ? "AJUSTE M-" : (normVar(vName) || "SIN VAR.");
     const l = loc || "—";
-    const p = normPot(pot);
-    varMap[v] = (varMap[v] || 0) + qty;
-    const dk = `${v}||${l}||${p}`;
-    (detailMap[dk] ||= { v, l, p, qty:0 }).qty += qty;
+    const p = isAdj ? "Corrección" : normPot(pot);
+    if (!isAdj) varMap[v] = (varMap[v] || 0) + qty;
+    const dk = `${isAdj ? "ADJ" : "CAN"}||${v}||${l}||${p}`;
+    const row = (detailMap[dk] ||= { v, l, p, qty:0, isAdj });
+    row.qty += qty;
   };
 
   (items || []).forEach(i => {
-    if (i.type !== "cantero") return;
     const locTxt = includeNavePrefix ? `${i._nave || ""} · ${i.loc || "—"}` : (i.loc || "—");
+    if (i.type !== "cantero") {
+      add("AJUSTE M-", includeNavePrefix ? (i._nave || "—") : "Nave", "Ajuste", +i.total || 0, true);
+      return;
+    }
     const pot = normPot(i.pot);
     const trList = Array.isArray(i.tramos) ? i.tramos : [];
     const trQty = trList.reduce((a, t) => a + (+t.qty || 0), 0);
 
-    if ((i.v1 || 0) > 0 || (i.v2 || 0) > 0) {
-      if (i.v1) add(i.v1Name || "VAR. 1", locTxt, pot, i.v1);
-      if (i.v2) add(i.v2Name || "VAR. 2", locTxt, pot, i.v2);
-      trList.forEach(t => { if (t.varName) add(t.varName, locTxt, t.potName || pot, t.qty); });
+    if ((+i.v1 || 0) > 0 || (+i.v2 || 0) > 0) {
+      if (i.v1) add(i.v1Name || "VAR. 1", locTxt, pot, +i.v1);
+      if (i.v2) add(i.v2Name || "VAR. 2", locTxt, pot, +i.v2);
+      const splitSum = (+i.v1 || 0) + (+i.v2 || 0);
+      const leftover = i.total - splitSum;
+      if (leftover !== 0) add(itemPrimaryVar(i) || "SIN VAR.", locTxt, pot, leftover);
     } else {
       const baseQty = i.total - trQty;
       if (baseQty !== 0) add(itemPrimaryVar(i) || "SIN VAR.", locTxt, pot, baseQty);
-      trList.forEach(t => add(t.varName || itemPrimaryVar(i) || "SIN VAR.", locTxt, t.potName || pot, t.qty));
+      trList.forEach(t => add(t.varName || itemPrimaryVar(i) || "SIN VAR.", locTxt, t.potName || pot, +t.qty || 0));
     }
   });
 
-  const rows = Object.values(detailMap).sort((a, b) => a.v.localeCompare(b.v) || a.l.localeCompare(b.l));
+  const rows = Object.values(detailMap).sort((a, b) => (a.isAdj - b.isAdj) || a.v.localeCompare(b.v) || a.l.localeCompare(b.l));
   return { varMap, rows };
 }
 
@@ -434,8 +474,8 @@ function renderSideBreakdown(target, rows) {
   if (!rows.length) { target.innerHTML = `<div style="font-size:11px;color:var(--gray)">Sin registros cargados</div>`; return; }
   target.innerHTML = rows.map(r => {
     const st = varStyle(r.v);
-    const color = st.bg === "#000000" ? "#fff" : st.bg;
-    return `<div class="bd-row" style="border-left-color:${st.bg}"><div><strong style="color:${color}">${esc(r.v)}</strong><div class="bd-meta">${esc(r.l)} · ${esc(r.p)}</div></div><span class="bd-qty">${fmt(r.qty)}</span></div>`;
+    const color = r.isAdj ? "var(--red)" : (st.bg === "#000000" ? "#fff" : st.bg);
+    return `<div class="bd-row${r.isAdj ? " adj" : ""}" style="border-left-color:${r.isAdj ? "var(--red)" : st.bg}"><div><strong style="color:${color}">${esc(r.v)}</strong><div class="bd-meta">${esc(r.l)} · ${esc(r.p)}</div></div><span class="bd-qty${r.qty<0?" neg":""}">${fmt(r.qty)}</span></div>`;
   }).join("");
 }
 
@@ -459,8 +499,7 @@ function buildSummaryText() {
   const lines = ["CONTROL NAVES - VIVERO LOS AROMOS", "\nRESUMEN EJECUTIVO:"];
   keys.forEach(k => {
     const items = db.naves[k]?.items || [];
-    const baj = items.reduce((a, b) => a + (+b.bajas || 0), 0);
-    const sb = items.reduce((a, b) => a + (+b.sinBrotes || 0), 0);
+    const { baj, sb } = sumAudit(items);
     const { varMap } = collectBreakdown(items);
     lines.push(`• ${k}: ${fmt(sumItems(items))} | ${formatVars(varMap)}${(baj || sb) ? ` | Baj:${baj} SB:${sb}` : ""}`);
   });
@@ -486,20 +525,12 @@ function buildSummaryText() {
 function renderCaps() {
   const box = $("capChips");
   const caps = db.caps || DEFAULT_CAPS;
-  box.innerHTML = caps.map(v => `<button type="button" class="chip${v === cap ? " active" : ""}" data-cap="${v}">${v}</button>`).join("")
-    + `<button type="button" class="chip edit" id="btnEditCap" title="Editar portamaceta">✎</button>`;
-  box.querySelectorAll("[data-cap]").forEach(b => b.addEventListener("click", () => {
-    cap = +b.dataset.cap; manualTotalOverride = null; syncSelects(); render();
-  }));
-  $("btnEditCap").addEventListener("click", () => {
-    const raw = prompt("Valor de portamaceta (ej: 15, 20, 30):", String(cap));
-    if (raw === null) return;
-    const val = Math.round(Number(String(raw).replace(",", ".")));
-    if (!Number.isFinite(val) || val <= 0) return;
-    const idx = db.caps.indexOf(cap);
-    if (idx > -1) db.caps[idx] = val; else db.caps[0] = val;
-    cap = val; manualTotalOverride = null; save(); syncSelects(); render();
-  });
+  const html = caps.map(v => `<button type="button" class="chip${v === cap ? " active" : ""}" data-cap="${v}">${v}</button>`).join("")
+    + `<button type="button" class="chip edit" data-edit-cap="1" title="Editar portamaceta">✎</button>`;
+  if (box.dataset.hash !== html) {
+    box.innerHTML = html;
+    box.dataset.hash = html;
+  }
 }
 
 function renum() {
@@ -512,12 +543,14 @@ function render() {
   const n = nave(); renum();
   const c = calcCur();
   const sum = sumItems(n.items);
+  const audit = sumAudit(n.items);
   const { varMap, rows } = collectBreakdown(n.items);
 
   $("naveTotal").textContent = fmt(sum);
   $("naveTotal").classList.toggle("neg", sum < 0);
   $("effTrays").textContent = fmt(c.effTrays);
   $("baseVal").textContent = fmt(c.base);
+  $("naveAuditNote").textContent = `Baj: ${fmt(audit.baj)} · SB: ${fmt(audit.sb)}`;
   const nextNum = n.items.filter(i => i.type === "cantero" && i.loc === n.loc).length + 1;
   $("nextTag").textContent = `${editId ? "Editando" : (c.isManual ? "Manual" : `${n.loc} ${nextNum}`)} · ${fmt(c.total)}`;
   renderSideBreakdown($("naveBreakdownList"), rows);
@@ -595,8 +628,10 @@ function renderAll() {
       <div style="display:flex;gap:8px;align-items:center"><strong style="color:var(--orange)">${fmt(sub)}</strong><button type="button" class="pill-btn" style="height:32px" data-open="${esc(k)}">Abrir</button></div>
     </div>`;
   }).join("");
+  const audit = sumAudit(all);
   const { varMap, rows } = collectBreakdown(all, true);
   $("allTotal").textContent = fmt(g);
+  $("allAuditNote").textContent = `Baj: ${fmt(audit.baj)} · SB: ${fmt(audit.sb)}`;
   renderSideBreakdown($("allBreakdownList"), rows);
   renderVarBadges($("allVarLine"), varMap);
 }
@@ -608,6 +643,20 @@ function resetForm(keepPot = true) {
   $("v1Qty").value = ""; $("v2Qty").value = ""; $("bajas").value = ""; $("sinBrotes").value = "";
   if (!keepPot) $("pot").value = normPot(nave().pot);
 }
+
+$("capChips").addEventListener("click", e => {
+  const chip = e.target.dataset.cap;
+  if (chip !== undefined) { cap = +chip; manualTotalOverride = null; syncSelects(); render(); return; }
+  if (e.target.dataset.editCap) {
+    const raw = prompt("Valor de portamaceta (ej: 15, 20, 30):", String(cap));
+    if (raw === null) return;
+    const val = Math.round(Number(String(raw).replace(",", ".")));
+    if (!Number.isFinite(val) || val <= 0) return;
+    const idx = db.caps.indexOf(cap);
+    if (idx > -1) db.caps[idx] = val; else db.caps[0] = val;
+    cap = val; manualTotalOverride = null; save(); syncSelects(); render();
+  }
+});
 
 document.querySelectorAll(".step button").forEach(b => b.addEventListener("click", () => {
   manualTotalOverride = null;
@@ -629,7 +678,7 @@ $("potSel").addEventListener("change", () => {
   }
   const val = $("potSel").value; $("pot").value = val; nave().pot = val; save(); render();
 });
-$("pot").addEventListener("input", () => { nave().pot = normPot($("pot").value); render(); });
+$("pot").addEventListener("input", () => { nave().pot = normPot($("pot").value); });
 
 ["trVarSel","v1Sel","v2Sel"].forEach(id => $(id).addEventListener("change", () => {
   const val = $(id).value;
@@ -702,11 +751,11 @@ $("btnPlus").addEventListener("click", () => {
   const potVal = normPot($("pot").value);
   if (!DEFAULT_POTS.includes(potVal)) db.pots = [...new Set([...db.pots, potVal])];
   const item = {
-    id: editId || (Date.now().toString(36) + Math.random().toString(36).slice(2,5)),
+    id: editId || makeId(),
     type:"cantero", loc:n.loc, ori:n.ori, cap, pot:potVal,
-    w:c.w, l:c.l, m:c.m, s:c.s, tramos:[...tramos], total:c.total, isManual:c.isManual,
+    w:c.w, l:c.l, m:c.m, s:c.s, tramos:clone(tramos), total:c.total, isManual:c.isManual,
     v1Name:getVarSelectVal("v1Sel"), v1:c.v1, v2Name:getVarSelectVal("v2Sel"), v2:c.v2,
-    bajas:+$("bajas").value||0, sinBrotes:+$("sinBrotes").value||0
+    bajas:Math.max(0,+$("bajas").value||0), sinBrotes:Math.max(0,+$("sinBrotes").value||0)
   };
   if (editId) { const idx = n.items.findIndex(x => x.id === editId); if (idx > -1) n.items[idx] = item; }
   else n.items.push(item);
@@ -716,7 +765,7 @@ $("btnPlus").addEventListener("click", () => {
 $("btnMinus").addEventListener("click", () => {
   const val = -Math.abs(calcCur().total); if (!val) return;
   const prev = JSON.stringify(db);
-  nave().items.push({ id:Date.now().toString(36), type:"ajuste", label:"Ajuste M-", v1Name:getVarSelectVal("v1Sel"), v2Name:getVarSelectVal("v2Sel"), total:val });
+  nave().items.push({ id:makeId(), type:"ajuste", loc:nave().loc, label:"Ajuste M-", v1Name:getVarSelectVal("v1Sel"), v2Name:getVarSelectVal("v2Sel"), total:val });
   resetForm(true); save(); render(); toast(`Restado ${fmt(val)}`, prev);
 });
 
@@ -724,8 +773,8 @@ $("btnDup").addEventListener("click", () => {
   const items = nave().items.filter(x => x.type === "cantero");
   if (!items.length) return;
   const prev = JSON.stringify(db);
-  const copy = structuredClone ? structuredClone(items[items.length - 1]) : JSON.parse(JSON.stringify(items[items.length - 1]));
-  copy.id = Date.now().toString(36) + Math.random().toString(36).slice(2,5);
+  const copy = clone(items[items.length - 1]);
+  copy.id = makeId();
   nave().items.push(copy); save(); render(); toast("Último cantero duplicado", prev);
 });
 
@@ -735,7 +784,7 @@ $("panelNave").addEventListener("click", e => {
     const it = n.items.find(x => x.id === eid); if (!it) return;
     editId = it.id; n.loc = it.loc; n.ori = it.ori; cap = it.cap;
     if (!db.caps.includes(cap)) db.caps.push(cap);
-    tramos = Array.isArray(it.tramos) ? [...it.tramos] : [];
+    tramos = clone(it.tramos || []);
     $("w").value = it.w; $("l").value = it.l; $("m").value = it.m; $("s").value = it.s; $("pot").value = normPot(it.pot);
     syncSelects();
     $("v1Sel").value = it.v1Name || ""; $("v1Qty").value = it.v1 || "";
@@ -750,7 +799,7 @@ $("panelNave").addEventListener("click", e => {
 $("btnMR").addEventListener("click", () => window.scrollTo({ top:0, behavior:"smooth" }));
 $("btnAC").addEventListener("click", () => { resetForm(true); render(); });
 $("btnMC").addEventListener("click", () => { if (!confirm(`¿Borrar ${db.active}?`)) return; const prev = JSON.stringify(db); nave().items = []; save(); render(); toast("Nave limpia", prev); });
-$("btnClearAll").addEventListener("click", () => { if (!confirm("¿Vaciar todas las naves?")) return; db.naves = { [db.active]: { loc:"Izq", ori:"Hor.", pot:"Alber", items:[] } }; save(); render(); renderAll(); });
+$("btnClearAll").addEventListener("click", () => { if (!confirm("¿Vaciar todas las naves?")) return; const prev = JSON.stringify(db); db.naves = { [db.active]: { loc:"Izq", ori:"Hor.", pot:"Alber", items:[] } }; save(); render(); renderAll(); toast("Todo vaciado", prev); });
 
 $("btnExportJson").addEventListener("click", () => {
   const url = URL.createObjectURL(new Blob([JSON.stringify(db, null, 2)], { type:"application/json" }));
@@ -763,23 +812,36 @@ $("importFile").addEventListener("change", e => {
   const r = new FileReader();
   r.onload = () => {
     try {
-      const data = JSON.parse(r.result);
-      if (!data?.naves) throw new Error();
-      db = data; save(); load(); render(); toast("Respaldo importado", null);
+      const prev = JSON.stringify(db);
+      const clean = sanitizeDb(JSON.parse(r.result));
+      if (!clean) throw new Error();
+      db = clean; cap = db.caps.includes(cap) ? cap : db.caps[0];
+      resetForm(false); save(); render();
+      if (!$("panelAll").classList.contains("hidden")) renderAll();
+      toast("Respaldo importado", prev);
     } catch (_) { alert("Archivo JSON inválido."); }
   };
   r.readAsText(file); e.target.value = "";
 });
 $("btnResetCatalog").addEventListener("click", () => {
   if (!confirm("¿Restaurar variedades, macetas y portamacetas base sin borrar las naves?")) return;
+  const prev = JSON.stringify(db);
   db.caps = [...DEFAULT_CAPS]; db.pots = [...DEFAULT_POTS]; db.variedades = [...DEFAULT_VARIEDADES];
-  cap = 18; save(); render(); toast("Catálogo restaurado", null);
+  cap = 18; save(); render(); toast("Catálogo restaurado", prev);
 });
 
 $("btnViewNave").addEventListener("click", () => { $("panelNave").classList.remove("hidden"); $("panelAll").classList.add("hidden"); $("btnViewNave").classList.add("active"); $("btnViewAll").classList.remove("active"); render(); });
 $("btnViewAll").addEventListener("click", () => { $("panelAll").classList.remove("hidden"); $("panelNave").classList.add("hidden"); $("btnViewAll").classList.add("active"); $("btnViewNave").classList.remove("active"); renderAll(); });
 $("allRows").addEventListener("click", e => { const k = e.target.dataset.open; if (!k) return; db.active = k; $("btnViewNave").click(); });
-$("btnUndo").addEventListener("click", () => { if (!snap) return; db = JSON.parse(snap); snap = null; $("toast").classList.remove("show"); save(); render(); renderAll(); });
+$("btnUndo").addEventListener("click", () => {
+  if (!snap) return;
+  const clean = sanitizeDb(JSON.parse(snap));
+  snap = null; $("toast").classList.remove("show");
+  if (!clean) return;
+  db = clean; cap = db.caps.includes(cap) ? cap : db.caps[0];
+  resetForm(false); save(); render();
+  if (!$("panelAll").classList.contains("hidden")) renderAll();
+});
 $("btnToggleEditor").addEventListener("click", () => { if (!$("editorPanel").classList.toggle("hidden")) $("resumenEditable").value = buildSummaryText(); });
 $("btnRefrescarResumen").addEventListener("click", () => { $("resumenEditable").value = buildSummaryText(); });
 
