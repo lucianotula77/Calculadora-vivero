@@ -57,8 +57,7 @@
     @media (max-width:520px) { .pot-row { grid-template-columns:1fr; } }
     .tramo-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-top:6px; }
     .tramo-grid-2 { display:grid; grid-template-columns:1fr 1fr auto auto; gap:6px; margin-top:6px; align-items:center; }
-    .tramo-grid-3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; margin-top:6px; }
-    .tramo-grid select,.tramo-grid input,.tramo-grid-2 select,.tramo-grid-2 input,.tramo-grid-3 select { height:38px; border-radius:8px; border:1px solid var(--border); background:#121214; color:var(--white); padding:0 7px; font-size:12px; text-align:center; width:100%; }
+    .tramo-grid select,.tramo-grid input,.tramo-grid-2 input { height:38px; border-radius:8px; border:1px solid var(--border); background:#121214; color:var(--white); padding:0 7px; font-size:12px; text-align:center; width:100%; }
     .mini-btn { height:38px; padding:0 10px; border-radius:8px; border:1px solid var(--border); background:var(--surface2); color:var(--orange); font-size:12px; font-weight:800; white-space:nowrap; }
     .tramos { display:flex; flex-direction:column; gap:4px; margin-top:6px; }
     .tramo-row { display:flex; justify-content:space-between; align-items:center; background:#121214; padding:6px 8px; border-radius:7px; font-size:11px; gap:6px; border-left:4px solid var(--orange); }
@@ -152,7 +151,7 @@
         <button type="button" class="seg-btn" data-ori="Ver.">Vertical</button>
       </div>
       <div class="pot-row">
-        <select id="baseVarSel" aria-label="Variedad calculadora principal"></select>
+        <select id="baseVarSel" aria-label="Variedad"></select>
         <select id="potSel" aria-label="Tipo de maceta"></select>
         <input class="txt" id="pot" value="Alber" placeholder="Maceta (Alber, Maceta 7*7, Soplado 1L...)">
       </div>
@@ -167,11 +166,6 @@
         <input id="trLoose" type="number" inputmode="numeric" placeholder="Sueltas tramo (+/-)">
         <button type="button" class="mini-btn" id="btnAddTramo">+ Tramo</button>
         <button type="button" class="mini-btn" id="btnClearTramos">Limpiar</button>
-      </div>
-      <div class="tramo-grid-3">
-        <select id="trVarSel" aria-label="Variedad del tramo"></select>
-        <select id="trPotSel" aria-label="Maceta del tramo"></select>
-        <select id="trCapSel" aria-label="Portamaceta del tramo"></select>
       </div>
       <div class="tramos" id="tramosList"></div>
     </div>
@@ -482,14 +476,8 @@ function syncSelects() {
   const curPot = normPot($("pot").value || nave().pot || "Alber");
 
   fillSelect($("naveSel"), allNames, { current: db.active });
-  fillSelect($("baseVarSel"), allVars, { head:[["","Calc.: sin var."]], allowNew:true, newLabel:"+ Nueva variedad...", current:$("baseVarSel").value });
+  fillSelect($("baseVarSel"), allVars, { head:[["","Sin var."]], allowNew:true, newLabel:"+ Nueva variedad...", current:$("baseVarSel").value });
   fillSelect($("potSel"), allPots, { allowNew:true, newLabel:"+ Nueva maceta...", current:curPot });
-  fillSelect($("trVarSel"), allVars, { head:[["__NONE__","Tramo: sin var."]], allowNew:true, newLabel:"+ Nueva variedad...", current:$("trVarSel").value });
-  fillSelect($("trPotSel"), allPots, { head:[["__SAME__","Maceta: misma"]], allowNew:true, newLabel:"+ Nueva maceta...", current:$("trPotSel").value });
-
-  const capOpts = [...new Set([...DEFAULT_CAPS, ...(db.caps || []), cap])].map(String);
-  fillSelect($("trCapSel"), capOpts.map(v => `${v} PM`), { head:[["__SAME__",`PM: misma (${cap})`]], current:$("trCapSel").value });
-  [...$("trCapSel").options].forEach((o, idx) => { if (idx > 0) o.value = capOpts[idx - 1]; });
 }
 
 function calcCur() {
@@ -795,32 +783,20 @@ $("potSel").addEventListener("change", () => {
 });
 $("pot").addEventListener("input", () => { nave().pot = normPot($("pot").value); });
 
-["baseVarSel","trVarSel"].forEach(id => $(id).addEventListener("change", () => {
-  const val = $(id).value;
+$("baseVarSel").addEventListener("change", () => {
+  const val = $("baseVarSel").value;
   if (val === "__NEW__") {
     const name = prompt("Nombre de la nueva variedad:");
-    if (!name?.trim()) { $(id).value = id === "trVarSel" ? "__NONE__" : ""; return; }
+    if (!name?.trim()) { $("baseVarSel").value = ""; return; }
     const clean = normVar(name);
     if (!DEFAULT_VARIEDADES.includes(clean)) db.variedades = [...new Set([...db.variedades, clean])];
-    save(); syncSelects(); $(id).value = clean;
-  } else if (id === "baseVarSel" && val && VAR_DEFAULT_POT[val]) {
+    save(); syncSelects(); $("baseVarSel").value = clean;
+  } else if (val && VAR_DEFAULT_POT[val]) {
     const sug = VAR_DEFAULT_POT[val]; $("pot").value = sug; nave().pot = sug; save();
   }
   syncDraftFromTramos();
   render();
-}));
-
-$("trPotSel").addEventListener("change", () => {
-  if ($("trPotSel").value === "__NEW__") {
-    const name = prompt("Nombre de la nueva maceta (ej: Soplado 6L, Maceta 7*7):");
-    if (!name?.trim()) { $("trPotSel").value = "__SAME__"; return; }
-    const clean = normPot(name);
-    if (!DEFAULT_POTS.includes(clean)) db.pots = [...new Set([...db.pots, clean])];
-    save(); syncSelects(); $("trPotSel").value = clean;
-  }
-  render();
 });
-$("trCapSel").addEventListener("change", render);
 
 document.querySelectorAll("#locSeg .seg-btn").forEach(b => b.addEventListener("click", () => { nave().loc = b.dataset.loc; save(); syncDraftFromTramos(); render(); }));
 document.querySelectorAll("#oriSeg .seg-btn").forEach(b => b.addEventListener("click", () => { nave().ori = b.dataset.ori; save(); syncDraftFromTramos(); render(); }));
@@ -837,10 +813,9 @@ $("btnAddNave").addEventListener("click", () => {
 $("btnAddTramo").addEventListener("click", () => {
   const tw = +$("trW").value || 0, tl = +$("trL").value || 0, pmDelta = +$("trPmDelta").value || 0, loose = +$("trLoose").value || 0;
   if (!tw && !tl && !pmDelta && !loose) return;
-  const varName = normVar(getVarSelectVal("trVarSel"));
-  const potRaw = $("trPotSel").value;
-  const potName = (potRaw === "__SAME__" || potRaw === "__NEW__") ? normPot($("pot").value) : normPot(potRaw);
-  const tCap = $("trCapSel").value === "__SAME__" ? cap : (+$("trCapSel").value || cap);
+  const varName = normVar(getVarSelectVal("baseVarSel"));
+  const potName = normPot($("pot").value);
+  const tCap = cap;
   const pos = $("trPos").value || "Tramo", ori = nave().ori || "Hor.";
   const qty = ((tw && tl ? tw * tl : 0) + pmDelta) * tCap + loose;
   const parts = [pos, ...(tw||tl ? [`${tw}×${tl}`] : []), ...(pmDelta ? [`${pmDelta>0?"+":""}${pmDelta}pm`] : []), ...(loose ? [`${loose>0?"+":""}${loose}s`] : []), `${tCap}pm (${ori})`, potName, ...(varName ? [`[${varName}]`] : [])];
