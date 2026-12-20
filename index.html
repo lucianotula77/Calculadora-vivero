@@ -53,7 +53,8 @@
     .chip { height:34px; padding:0 10px; border-radius:8px; border:1px solid transparent; background:var(--surface3); color:var(--white); font-size:12px; font-weight:700; }
     .chip.active { background:#593a0c; color:var(--orange); border-color:var(--orange); }
     .chip.edit { background:#121214; border-color:var(--border); color:var(--orange); padding:0 9px; }
-    .pot-row { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:6px; }
+    .pot-row { display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; margin-top:6px; }
+    @media (max-width:520px) { .pot-row { grid-template-columns:1fr; } }
     .tramo-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-top:6px; }
     .tramo-grid-2 { display:grid; grid-template-columns:1fr 1fr auto auto; gap:6px; margin-top:6px; align-items:center; }
     .tramo-grid-3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; margin-top:6px; }
@@ -62,12 +63,6 @@
     .tramos { display:flex; flex-direction:column; gap:4px; margin-top:6px; }
     .tramo-row { display:flex; justify-content:space-between; align-items:center; background:#121214; padding:6px 8px; border-radius:7px; font-size:11px; gap:6px; border-left:4px solid var(--orange); }
     .tramo-row button { background:none; border:none; color:var(--red); font-weight:800; }
-    .audit-grid { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
-    .audit-grid select,.audit-grid input { height:38px; border-radius:8px; border:1px solid var(--border); background:#121214; color:var(--white); padding:0 8px; font-size:12px; width:100%; }
-    .audit-foot { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:6px; flex-wrap:wrap; }
-    .delta { font-size:12px; font-weight:800; text-align:right; }
-    .delta.ok { color:var(--green); }
-    .delta.warn { color:var(--orange); }
     .actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
     .m-plus { height:54px; border:none; border-radius:12px; background:var(--orange); color:#000; font-size:18px; font-weight:900; }
     .m-minus { height:54px; border-radius:12px; background:var(--surface3); color:var(--red); border:1px solid #70403d; font-size:18px; font-weight:900; }
@@ -125,7 +120,6 @@
           <div class="total" id="naveTotal">0</div>
           <div class="sub"><span id="nextTag">Izq 1 · 0</span></div>
           <div class="sub" style="margin-top:4px;"><span>Bandejas: <strong id="effTrays">0</strong> · Base: <strong id="baseVal">0</strong></span></div>
-          <div class="sub" style="margin-top:2px;"><span id="naveAuditNote">Baj: 0 · SB: 0</span></div>
         </div>
         <div class="side-breakdown">
           <div class="side-title">Variedad · Ubicación · Maceta</div>
@@ -158,6 +152,7 @@
         <button type="button" class="seg-btn" data-ori="Ver.">Vertical</button>
       </div>
       <div class="pot-row">
+        <select id="baseVarSel" aria-label="Variedad calculadora principal"></select>
         <select id="potSel" aria-label="Tipo de maceta"></select>
         <input class="txt" id="pot" value="Alber" placeholder="Maceta (Alber, Maceta 7*7, Soplado 1L...)">
       </div>
@@ -179,25 +174,6 @@
         <select id="trCapSel" aria-label="Portamaceta del tramo"></select>
       </div>
       <div class="tramos" id="tramosList"></div>
-    </div>
-
-    <div class="box">
-      <label>Variedades y desglose cantero (no suma 2 veces)</label>
-      <div class="audit-grid">
-        <select id="v1Sel" aria-label="Variedad 1"></select>
-        <input id="v1Qty" type="number" inputmode="numeric" placeholder="Cant. Var. 1">
-        <select id="v2Sel" aria-label="Variedad 2"></select>
-        <input id="v2Qty" type="number" inputmode="numeric" placeholder="Cant. Var. 2">
-        <input id="bajas" type="number" inputmode="numeric" placeholder="Bajas (info)">
-        <input id="sinBrotes" type="number" inputmode="numeric" placeholder="Sin brotes (info)">
-      </div>
-      <div class="audit-foot">
-        <div style="display:flex;gap:6px">
-          <button type="button" class="mini-btn" id="btnCalcV2">= V2 (Resto)</button>
-          <button type="button" class="mini-btn" id="btnTotalManual">Total manual</button>
-        </div>
-        <div class="delta" id="deltaTxt">Sin desglose</div>
-      </div>
     </div>
 
     <div class="actions">
@@ -232,7 +208,6 @@
       <div>
         <div class="total" id="allTotal">0</div>
         <div class="sub"><span>Total general de naves</span></div>
-        <div class="sub" style="margin-top:2px;"><span id="allAuditNote">Baj: 0 · SB: 0</span></div>
       </div>
       <div class="side-breakdown">
         <div class="side-title">Variedad · Ubicación · Maceta</div>
@@ -306,19 +281,24 @@ const fmt = n => new Intl.NumberFormat("es-AR").format(Math.round(+n || 0));
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
 const normPot = p => { const s = String(p || "").trim().replace(/\s+/g, " "); return s ? (POT_ALIASES[s.toLowerCase()] || s) : "Alber"; };
 const normVar = v => String(v || "").trim().replace(/\s+/g, " ").toUpperCase();
-const varStyle = name => VAR_COLORS[normVar(name)] || { bg:"#261a06", fg:"#fff" };
+function hashColor(name) {
+  let h = 0;
+  for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
+  const hue = h % 360;
+  return { bg:`hsl(${hue} 78% 52%)`, fg:"#000" };
+}
+const varStyle = name => {
+  const k = normVar(name);
+  if (!k) return { bg:"#261a06", fg:"#fff" };
+  return VAR_COLORS[k] || hashColor(k);
+};
 const sumItems = items => (items || []).reduce((a, b) => a + (+b.total || 0), 0);
-const sumAudit = items => (items || []).reduce((acc, b) => {
-  acc.baj += Math.max(0, +b.bajas || 0);
-  acc.sb += Math.max(0, +b.sinBrotes || 0);
-  return acc;
-}, { baj:0, sb:0 });
 const makeId = () => `${Date.now().toString(36)}_${Math.random().toString(36).slice(2,7)}`;
 const clone = obj => (typeof structuredClone === "function" ? structuredClone(obj) : JSON.parse(JSON.stringify(obj)));
 
 const POS_ORDER = { Fondo:0, Medio:1, Frente:2, Suelto:3, Tramo:4 };
 
-let cap = 18, editId = null, draftId = null, manualTotalOverride = null, snap = null, tmr = null, tramos = [];
+let cap = 18, editId = null, draftId = null, snap = null, tmr = null, tramos = [];
 let savedBase = { w:0, l:0 };
 let db = {
   active: "Inv.-01",
@@ -333,41 +313,75 @@ const nave = () => (db.naves[db.active] ||= { loc:"Izq", ori:"Hor.", pot:"Alber"
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch(_){ toast("Aviso: sin espacio en almacenamiento local", null); } };
 
 const getVarSelectVal = selId => { const v = $(selId).value; return (v === "__NONE__" || v === "__NEW__") ? "" : v; };
-const itemPrimaryVar = i => i.v1Name || (i.tramos || []).find(t => t.varName)?.varName || i.v2Name || "";
-const hasMainCalcData = i => Boolean((+i.w || 0) || (+i.l || 0) || (+i.m || 0) || (+i.s || 0) || i.isManual);
+const hasMainCalcData = i => Boolean((+i.w || 0) || (+i.l || 0) || (+i.m || 0) || (+i.s || 0));
+
+function getItemVarTotals(i) {
+  const totals = {};
+  const addQty = (name, qty) => {
+    const v = normVar(name);
+    const q = +qty || 0;
+    if (!v || q <= 0) return;
+    totals[v] = (totals[v] || 0) + q;
+  };
+
+  const trList = Array.isArray(i.tramos) ? i.tramos : [];
+  if (trList.length) {
+    trList.forEach(t => addQty(t.varName, t.qty));
+  }
+
+  const trSum = trList.reduce((a, t) => a + (+t.qty || 0), 0);
+  const baseQty = (+i.total || 0) - trSum;
+  if (baseQty > 0) {
+    addQty(i.varName || i.v1Name || "SIN VAR.", baseQty);
+  }
+  return totals;
+}
+
+function itemVarLabel(i) {
+  const totals = getItemVarTotals(i);
+  const entries = Object.entries(totals).sort((a, b) => b[1] - a[1]);
+  if (entries.length >= 2) {
+    const sum = entries.reduce((acc, [, q]) => acc + q, 0);
+    return entries.map(([v, q]) => `${v} ${Math.round((q / sum) * 100)}%`).join(" + ");
+  }
+  if (entries.length === 1) return entries[0][0];
+  return normVar(i.varName || i.v1Name) || "Sin var.";
+}
 
 function buildCardScale(i) {
-  const segs = [];
   const trList = Array.isArray(i.tramos) ? i.tramos : [];
+  const segs = [];
 
-  if ((+i.v1 || 0) > 0 || (+i.v2 || 0) > 0) {
-    if (i.v1 > 0) segs.push({ pos:"Fondo", v:normVar(i.v1Name || "VAR. 1"), qty:+i.v1 });
-    if (i.v2 > 0) segs.push({ pos:"Frente", v:normVar(i.v2Name || "VAR. 2"), qty:+i.v2 });
-  } else if (trList.length) {
-    const map = {};
-    trList.forEach(t => {
+  if (trList.length) {
+    trList.forEach((t, idx) => {
       const v = normVar(t.varName);
       const q = +t.qty || 0;
       if (!v || q <= 0) return;
-      const pos = t.pos || "Tramo";
-      const k = `${pos}||${v}`;
-      (map[k] ||= { pos, v, qty:0 }).qty += q;
+      segs.push({ pos: t.pos || "Tramo", v, qty: q, idx });
     });
-    Object.values(map).forEach(s => segs.push(s));
   }
 
-  segs.sort((a, b) => (POS_ORDER[a.pos] ?? 9) - (POS_ORDER[b.pos] ?? 9));
+  const trSum = trList.reduce((a, t) => a + (+t.qty || 0), 0);
+  const baseQty = (+i.total || 0) - trSum;
+  if (baseQty > 0) {
+    segs.push({ pos: "Fondo", v: normVar(i.varName || i.v1Name || "SIN VAR."), qty: baseQty, idx: -1 });
+  }
+
+  segs.sort((a, b) => {
+    const po = (POS_ORDER[a.pos] ?? 9) - (POS_ORDER[b.pos] ?? 9);
+    return po !== 0 ? po : a.idx - b.idx;
+  });
 
   const byVar = {};
   segs.forEach(s => { byVar[s.v] = (byVar[s.v] || 0) + s.qty; });
-
   const varEntries = Object.entries(byVar);
   const segSum = varEntries.reduce((a, [, q]) => a + q, 0);
-  const fallbackVar = varEntries[0]?.[0] || itemPrimaryVar(i);
+
+  const fallbackVar = varEntries.sort((a, b) => b[1] - a[1])[0]?.[0] || normVar(i.varName || i.v1Name) || "";
   const stBase = varStyle(fallbackVar);
 
   if (varEntries.length < 2 || segSum <= 0) {
-    return { isScaled:false, bg:stBase.bg, fg:stBase.fg, border:stBase.bg, legend:"" };
+    return { isScaled: false, bg: stBase.bg, fg: stBase.fg, border: stBase.bg, legend: "" };
   }
 
   const isRightSide = i.loc === "Der";
@@ -384,16 +398,16 @@ function buildCardScale(i) {
 
   const dir = isRightSide ? "270deg" : "90deg";
   const pctSummary = varEntries
+    .sort((a, b) => b[1] - a[1])
     .map(([v, q]) => `${v} ${Math.round((q / segSum) * 100)}%`)
     .join(" · ");
-  const legend = `${isRightSide ? "Pasillo→Fondo" : "Fondo→Pasillo"} · ${pctSummary}`;
 
   return {
     isScaled: true,
     bg: `linear-gradient(${dir}, ${stops.join(", ")})`,
     fg: "#fff",
     border: stBase.bg,
-    legend
+    legend: `${isRightSide ? "Pasillo→Fondo" : "Fondo→Pasillo"} · ${pctSummary}`
   };
 }
 
@@ -468,23 +482,14 @@ function syncSelects() {
   const curPot = normPot($("pot").value || nave().pot || "Alber");
 
   fillSelect($("naveSel"), allNames, { current: db.active });
+  fillSelect($("baseVarSel"), allVars, { head:[["","Calc.: sin var."]], allowNew:true, newLabel:"+ Nueva variedad...", current:$("baseVarSel").value });
   fillSelect($("potSel"), allPots, { allowNew:true, newLabel:"+ Nueva maceta...", current:curPot });
   fillSelect($("trVarSel"), allVars, { head:[["__NONE__","Tramo: sin var."]], allowNew:true, newLabel:"+ Nueva variedad...", current:$("trVarSel").value });
-  fillSelect($("v1Sel"), allVars, { head:[["","Var. (ninguna)"]], allowNew:true, newLabel:"+ Nueva variedad...", current:$("v1Sel").value });
-  fillSelect($("v2Sel"), allVars, { head:[["","Var. (ninguna)"]], allowNew:true, newLabel:"+ Nueva variedad...", current:$("v2Sel").value });
   fillSelect($("trPotSel"), allPots, { head:[["__SAME__","Maceta: misma"]], allowNew:true, newLabel:"+ Nueva maceta...", current:$("trPotSel").value });
 
   const capOpts = [...new Set([...DEFAULT_CAPS, ...(db.caps || []), cap])].map(String);
   fillSelect($("trCapSel"), capOpts.map(v => `${v} PM`), { head:[["__SAME__",`PM: misma (${cap})`]], current:$("trCapSel").value });
   [...$("trCapSel").options].forEach((o, idx) => { if (idx > 0) o.value = capOpts[idx - 1]; });
-}
-
-function itemVarLabel(i) {
-  const v1 = normVar(i.v1Name), v2 = normVar(i.v2Name);
-  const trVars = [...new Set((i.tramos || []).map(t => normVar(t.varName)).filter(Boolean))];
-  const base = v1 && v2 ? `${v1} + ${v2}` : (v1 || v2 || "");
-  if (base && trVars.length) return `${base} (${trVars.join(", ")})`;
-  return trVars.length ? trVars.join(" + ") : (base || "Sin var.");
 }
 
 function calcCur() {
@@ -493,12 +498,8 @@ function calcCur() {
   const effTrays = w * l + m;
   const base = effTrays * cap;
   const tramosSum = tramos.reduce((a, b) => a + (+b.qty || 0), 0);
-  const computed = base + s + tramosSum;
-  const isManual = manualTotalOverride !== null;
-  const total = isManual ? manualTotalOverride : computed;
-  const v1 = +$("v1Qty").value || 0, v2 = +$("v2Qty").value || 0;
-  const hasSplit = $("v1Qty").value !== "" || $("v2Qty").value !== "";
-  return { w, l, m, s, effTrays, base, tramosSum, total, isManual, v1, v2, hasSplit, diff: total - (v1 + v2) };
+  const total = base + s + tramosSum;
+  return { w, l, m, s, effTrays, base, tramosSum, total };
 }
 
 function syncDraftFromTramos() {
@@ -515,20 +516,16 @@ function syncDraftFromTramos() {
     return;
   }
 
-  const trSum = tramos.reduce((a, t) => a + (+t.qty || 0), 0);
-  const singleTramoVar = tramos.length === 1 ? normVar(tramos[0].varName) : "";
-  const selFallback = itemPrimaryVar({ v1Name:getVarSelectVal("v1Sel"), v2Name:getVarSelectVal("v2Sel") });
-  const firstVar = singleTramoVar || tramos.find(t => t.varName)?.varName || selFallback;
-  const secondVar = tramos.length === 1 ? "" : (tramos.map(t => t.varName).find(v => v && normVar(v) !== normVar(firstVar)) || "");
+  const c = calcCur();
   const potVal = normPot($("pot").value || tramos[0].potName || n.pot);
+  const baseVar = getVarSelectVal("baseVarSel") || tramos[0]?.varName || "";
 
   const item = {
     id: draftId || makeId(),
     type:"cantero", loc:n.loc, ori:n.ori, cap, pot:potVal,
-    w:+$("w").value||0, l:+$("l").value||0, m:+$("m").value||0, s:+$("s").value||0,
-    tramos:clone(tramos), total:trSum, isManual:false,
-    v1Name:firstVar, v1:0, v2Name:secondVar, v2:0,
-    bajas:Math.max(0,+$("bajas").value||0), sinBrotes:Math.max(0,+$("sinBrotes").value||0),
+    w:c.w, l:c.l, m:c.m, s:c.s,
+    tramos:clone(tramos), total:c.total,
+    varName:baseVar,
     _draft:true
   };
 
@@ -569,17 +566,9 @@ function collectBreakdown(items, includeNavePrefix = false) {
     const pot = normPot(i.pot);
     const trList = Array.isArray(i.tramos) ? i.tramos : [];
     const trQty = trList.reduce((a, t) => a + (+t.qty || 0), 0);
-
-    if ((+i.v1 || 0) > 0 || (+i.v2 || 0) > 0) {
-      if (i.v1) add(i.v1Name || "VAR. 1", locTxt, pot, +i.v1);
-      if (i.v2) add(i.v2Name || "VAR. 2", locTxt, pot, +i.v2);
-      const leftover = i.total - ((+i.v1 || 0) + (+i.v2 || 0));
-      if (leftover !== 0) add(itemPrimaryVar(i) || "SIN VAR.", locTxt, pot, leftover);
-    } else {
-      const baseQty = i.total - trQty;
-      if (baseQty !== 0) add(itemPrimaryVar(i) || "SIN VAR.", locTxt, pot, baseQty);
-      trList.forEach(t => add(t.varName || itemPrimaryVar(i) || "SIN VAR.", locTxt, t.potName || pot, +t.qty || 0));
-    }
+    const baseQty = i.total - trQty;
+    if (baseQty !== 0) add(i.varName || i.v1Name || "SIN VAR.", locTxt, pot, baseQty);
+    trList.forEach(t => add(t.varName || i.varName || "SIN VAR.", locTxt, t.potName || pot, +t.qty || 0));
   });
 
   const rows = Object.values(detailMap).sort((a, b) => (a.isAdj - b.isAdj) || a.v.localeCompare(b.v) || a.l.localeCompare(b.l));
@@ -615,9 +604,8 @@ function buildSummaryText() {
   const lines = ["CONTROL NAVES - VIVERO LOS AROMOS", "\nRESUMEN EJECUTIVO:"];
   keys.forEach(k => {
     const items = db.naves[k]?.items || [];
-    const { baj, sb } = sumAudit(items);
     const { varMap } = collectBreakdown(items);
-    lines.push(`• ${k}: ${fmt(sumItems(items))} | ${formatVars(varMap)}${(baj || sb) ? ` | Baj:${baj} SB:${sb}` : ""}`);
+    lines.push(`• ${k}: ${fmt(sumItems(items))} | ${formatVars(varMap)}`);
   });
   lines.push("\nDETALLE:");
   keys.forEach(k => {
@@ -627,9 +615,7 @@ function buildSummaryText() {
       if (i.type === "cantero") {
         const pmNote = i.m ? ` | PM:${i.m > 0 ? "+" : ""}${i.m}` : "";
         const tr = i.tramos?.length ? ` | Tramos: ${i.tramos.map(t => t.label).join(" + ")}` : "";
-        const sp = (i.v1 || i.v2) ? ` | ${i.v1Name||"V1"}:${fmt(i.v1)} ${i.v2Name||"V2"}:${fmt(i.v2)}` : "";
-        const nt = (i.bajas || i.sinBrotes) ? ` | Baj:${i.bajas||0} SB:${i.sinBrotes||0}` : "";
-        lines.push(`- ${i.loc} ${i.num} [${itemVarLabel(i)}] (${i.ori}, ${normPot(i.pot)}): ${fmt(i.total)}${i.isManual ? " [MANUAL]" : ""}${i._draft ? " [BORRADOR]" : ""}${pmNote}${tr}${sp}${nt}`);
+        lines.push(`- ${i.loc} ${i.num} [${itemVarLabel(i)}] (${i.ori}, ${normPot(i.pot)}): ${fmt(i.total)}${i._draft ? " [BORRADOR]" : ""}${pmNote}${tr}`);
       } else {
         lines.push(`- ${i.label} [${itemVarLabel(i)}]: ${fmt(i.total)}`);
       }
@@ -659,7 +645,6 @@ function render() {
   const n = nave(); renum();
   const c = calcCur();
   const sum = sumItems(n.items);
-  const audit = sumAudit(n.items);
   const { varMap, rows } = collectBreakdown(n.items);
 
   $("btnKeepBase").textContent = db.keepBase ? "Mantener base" : "Base: 0";
@@ -669,14 +654,10 @@ function render() {
   $("naveTotal").classList.toggle("neg", sum < 0);
   $("effTrays").textContent = fmt(c.effTrays);
   $("baseVal").textContent = fmt(c.base);
-  $("naveAuditNote").textContent = `Baj: ${fmt(audit.baj)} · SB: ${fmt(audit.sb)}`;
   const nextNum = n.items.filter(i => i.type === "cantero" && i.loc === n.loc).length + 1;
-  $("nextTag").textContent = `${editId ? "Editando" : (draftId ? "Borrador" : (c.isManual ? "Manual" : `${n.loc} ${nextNum}`))} · ${fmt(c.total)}`;
+  $("nextTag").textContent = `${editId ? "Editando" : (draftId ? "Borrador" : `${n.loc} ${nextNum}`)} · ${fmt(c.total)}`;
   renderSideBreakdown($("naveBreakdownList"), rows);
   renderVarBadges($("naveVarLine"), varMap);
-
-  $("deltaTxt").textContent = c.hasSplit ? (c.diff === 0 ? "Cierre OK (Δ 0)" : `Diferencia: ${fmt(c.diff)}`) : "Sin desglose";
-  $("deltaTxt").className = "delta " + (c.hasSplit ? (c.diff === 0 ? "ok" : "warn") : "");
 
   document.querySelectorAll("#locSeg .seg-btn").forEach(b => b.classList.toggle("active", b.dataset.loc === n.loc));
   document.querySelectorAll("#oriSeg .seg-btn").forEach(b => b.classList.toggle("active", b.dataset.ori === n.ori));
@@ -702,12 +683,7 @@ function render() {
         : "";
       const hasBase = hasMainCalcData(i);
       const basePart = hasBase ? `${i.w}×${i.l}·${i.cap}pm·${esc(normPot(i.pot))}` : "";
-      const extra = [
-        i.m ? (i.m > 0 ? `+${i.m}pm` : `${i.m}pm`) : "",
-        (i.v1 || i.v2) ? `${i.v1Name||"V1"}:${fmt(i.v1)} ${i.v2Name||"V2"}:${fmt(i.v2)}` : "",
-        (i.bajas || i.sinBrotes) ? `Baj:${i.bajas||0} SB:${i.sinBrotes||0}` : "",
-        i.isManual ? "Manual" : ""
-      ].filter(Boolean).join(" · ");
+      const extra = i.m ? (i.m > 0 ? `+${i.m}pm` : `${i.m}pm`) : "";
       const subLine = [basePart, extra].filter(Boolean).join(" · ");
       const card = `<div class="card${sc.isScaled ? " is-scaled" : ""}${i._draft ? " is-draft" : ""}" style="background:${sc.bg};color:${sc.fg};border-color:${sc.border}">
         <div class="card-inner">
@@ -751,22 +727,19 @@ function renderAll() {
       <div style="display:flex;gap:8px;align-items:center"><strong style="color:var(--orange)">${fmt(sub)}</strong><button type="button" class="pill-btn" style="height:32px" data-open="${esc(k)}">Abrir</button></div>
     </div>`;
   }).join("");
-  const audit = sumAudit(all);
   const { varMap, rows } = collectBreakdown(all, true);
   $("allTotal").textContent = fmt(g);
-  $("allAuditNote").textContent = `Baj: ${fmt(audit.baj)} · SB: ${fmt(audit.sb)}`;
   renderSideBreakdown($("allBreakdownList"), rows);
   renderVarBadges($("allVarLine"), varMap);
 }
 
 function resetForm(keepPot = true, keepDraft = false) {
   if (!keepDraft) discardDraft();
-  editId = null; manualTotalOverride = null; tramos = [];
+  editId = null; tramos = [];
   $("btnPlus").textContent = "M+ SUMAR";
-  const nextW = db.keepBase ? savedBase.w : 0;
-  const nextL = db.keepBase ? savedBase.l : 0;
-  $("w").value = nextW; $("l").value = nextL; $("m").value = 0; $("s").value = 0;
-  $("v1Qty").value = ""; $("v2Qty").value = ""; $("bajas").value = ""; $("sinBrotes").value = "";
+  $("w").value = db.keepBase ? savedBase.w : 0;
+  $("l").value = db.keepBase ? savedBase.l : 0;
+  $("m").value = 0; $("s").value = 0;
   if (!keepPot) $("pot").value = normPot(nave().pot);
 }
 
@@ -784,7 +757,7 @@ $("btnKeepBase").addEventListener("click", () => {
 
 $("capChips").addEventListener("click", e => {
   const chip = e.target.dataset.cap;
-  if (chip !== undefined) { cap = +chip; manualTotalOverride = null; syncSelects(); render(); return; }
+  if (chip !== undefined) { cap = +chip; syncSelects(); syncDraftFromTramos(); render(); return; }
   if (e.target.dataset.editCap) {
     const raw = prompt("Valor de portamaceta (ej: 15, 20, 30):", String(cap));
     if (raw === null) return;
@@ -792,24 +765,23 @@ $("capChips").addEventListener("click", e => {
     if (!Number.isFinite(val) || val <= 0) return;
     const idx = db.caps.indexOf(cap);
     if (idx > -1) db.caps[idx] = val; else db.caps[0] = val;
-    cap = val; manualTotalOverride = null; save(); syncSelects(); render();
+    cap = val; save(); syncSelects(); syncDraftFromTramos(); render();
   }
 });
 
 document.querySelectorAll(".step button").forEach(b => b.addEventListener("click", () => {
-  manualTotalOverride = null;
   const [id, d] = b.dataset.k.split(":");
   $(id).value = Math.max((id === "s" || id === "m") ? -99999 : 0, (+$(id).value || 0) + (+d));
   if (id === "w" || id === "l") savedBase = { w: +$("w").value || 0, l: +$("l").value || 0 };
+  syncDraftFromTramos();
   render();
 }));
-document.querySelectorAll("[data-qpm]").forEach(b => b.addEventListener("click", () => { manualTotalOverride = null; $("m").value = +b.dataset.qpm; render(); }));
+document.querySelectorAll("[data-qpm]").forEach(b => b.addEventListener("click", () => { $("m").value = +b.dataset.qpm; syncDraftFromTramos(); render(); }));
 ["w","l","m","s"].forEach(id => $(id).addEventListener("input", () => {
-  manualTotalOverride = null;
   if (id === "w" || id === "l") savedBase = { w: +$("w").value || 0, l: +$("l").value || 0 };
+  syncDraftFromTramos();
   render();
 }));
-["v1Qty","v2Qty"].forEach(id => $(id).addEventListener("input", render));
 
 $("potSel").addEventListener("change", () => {
   if ($("potSel").value === "__NEW__") {
@@ -817,13 +789,13 @@ $("potSel").addEventListener("change", () => {
     if (!name?.trim()) { syncSelects(); return; }
     const clean = normPot(name);
     if (!DEFAULT_POTS.includes(clean)) db.pots = [...new Set([...db.pots, clean])];
-    $("pot").value = clean; nave().pot = clean; save(); render(); return;
+    $("pot").value = clean; nave().pot = clean; save(); syncDraftFromTramos(); render(); return;
   }
-  const val = $("potSel").value; $("pot").value = val; nave().pot = val; save(); render();
+  const val = $("potSel").value; $("pot").value = val; nave().pot = val; save(); syncDraftFromTramos(); render();
 });
 $("pot").addEventListener("input", () => { nave().pot = normPot($("pot").value); });
 
-["trVarSel","v1Sel","v2Sel"].forEach(id => $(id).addEventListener("change", () => {
+["baseVarSel","trVarSel"].forEach(id => $(id).addEventListener("change", () => {
   const val = $(id).value;
   if (val === "__NEW__") {
     const name = prompt("Nombre de la nueva variedad:");
@@ -831,9 +803,10 @@ $("pot").addEventListener("input", () => { nave().pot = normPot($("pot").value);
     const clean = normVar(name);
     if (!DEFAULT_VARIEDADES.includes(clean)) db.variedades = [...new Set([...db.variedades, clean])];
     save(); syncSelects(); $(id).value = clean;
-  } else if (id === "v1Sel" && val && VAR_DEFAULT_POT[val]) {
+  } else if (id === "baseVarSel" && val && VAR_DEFAULT_POT[val]) {
     const sug = VAR_DEFAULT_POT[val]; $("pot").value = sug; nave().pot = sug; save();
   }
+  syncDraftFromTramos();
   render();
 }));
 
@@ -864,8 +837,7 @@ $("btnAddNave").addEventListener("click", () => {
 $("btnAddTramo").addEventListener("click", () => {
   const tw = +$("trW").value || 0, tl = +$("trL").value || 0, pmDelta = +$("trPmDelta").value || 0, loose = +$("trLoose").value || 0;
   if (!tw && !tl && !pmDelta && !loose) return;
-  manualTotalOverride = null;
-  const varName = getVarSelectVal("trVarSel");
+  const varName = normVar(getVarSelectVal("trVarSel"));
   const potRaw = $("trPotSel").value;
   const potName = (potRaw === "__SAME__" || potRaw === "__NEW__") ? normPot($("pot").value) : normPot(potRaw);
   const tCap = $("trCapSel").value === "__SAME__" ? cap : (+$("trCapSel").value || cap);
@@ -877,33 +849,20 @@ $("btnAddTramo").addEventListener("click", () => {
   syncDraftFromTramos();
   render();
 });
-$("btnClearTramos").addEventListener("click", () => { tramos = []; manualTotalOverride = null; syncDraftFromTramos(); render(); });
-$("tramosList").addEventListener("click", e => { const idx = e.target.dataset.rt; if (idx === undefined) return; tramos.splice(+idx, 1); manualTotalOverride = null; syncDraftFromTramos(); render(); });
-
-$("btnCalcV2").addEventListener("click", () => {
-  const total = calcCur().total, v1 = +$("v1Qty").value || 0;
-  if (total > 0 && v1 >= 0 && v1 <= total) { $("v2Qty").value = total - v1; render(); }
-});
-$("btnTotalManual").addEventListener("click", () => {
-  const val = prompt("Total manual para este cantero:", String(calcCur().total));
-  if (val === null) return;
-  const num = Number(String(val).replace(/\./g, "").replace(",", "."));
-  if (Number.isFinite(num)) { manualTotalOverride = Math.round(num); render(); }
-});
+$("btnClearTramos").addEventListener("click", () => { tramos = []; syncDraftFromTramos(); render(); });
+$("tramosList").addEventListener("click", e => { const idx = e.target.dataset.rt; if (idx === undefined) return; tramos.splice(+idx, 1); syncDraftFromTramos(); render(); });
 
 $("btnPlus").addEventListener("click", () => {
   const c = calcCur(), n = nave(), prev = JSON.stringify(db);
   const potVal = normPot($("pot").value);
   if (!DEFAULT_POTS.includes(potVal)) db.pots = [...new Set([...db.pots, potVal])];
-  const singleTramoVar = tramos.length === 1 ? normVar(tramos[0].varName) : "";
-  const v1Name = getVarSelectVal("v1Sel") || singleTramoVar || (tramos[0]?.varName || "");
+  const baseVar = normVar(getVarSelectVal("baseVarSel")) || (tramos.length === 1 ? normVar(tramos[0].varName) : "");
   if (c.w || c.l) savedBase = { w: c.w, l: c.l };
   const item = {
     id: editId || draftId || makeId(),
     type:"cantero", loc:n.loc, ori:n.ori, cap, pot:potVal,
-    w:c.w, l:c.l, m:c.m, s:c.s, tramos:clone(tramos), total:c.total, isManual:c.isManual,
-    v1Name, v1:c.v1, v2Name:getVarSelectVal("v2Sel"), v2:c.v2,
-    bajas:Math.max(0,+$("bajas").value||0), sinBrotes:Math.max(0,+$("sinBrotes").value||0)
+    w:c.w, l:c.l, m:c.m, s:c.s, tramos:clone(tramos), total:c.total,
+    varName: baseVar
   };
   if (editId) { const idx = n.items.findIndex(x => x.id === editId); if (idx > -1) n.items[idx] = item; }
   else if (draftId) { const idx = n.items.findIndex(x => x.id === draftId); if (idx > -1) n.items[idx] = item; else n.items.push(item); }
@@ -915,7 +874,7 @@ $("btnPlus").addEventListener("click", () => {
 $("btnMinus").addEventListener("click", () => {
   const val = -Math.abs(calcCur().total); if (!val) return;
   const prev = JSON.stringify(db);
-  nave().items.push({ id:makeId(), type:"ajuste", loc:nave().loc, label:"Ajuste M-", v1Name:getVarSelectVal("v1Sel"), v2Name:getVarSelectVal("v2Sel"), total:val });
+  nave().items.push({ id:makeId(), type:"ajuste", loc:nave().loc, label:"Ajuste M-", varName:normVar(getVarSelectVal("baseVarSel")), total:val });
   resetForm(true); save(); render(); toast(`Restado ${fmt(val)}`, prev);
 });
 
@@ -939,10 +898,7 @@ $("panelNave").addEventListener("click", e => {
     tramos = clone(it.tramos || []);
     $("w").value = it.w; $("l").value = it.l; $("m").value = it.m; $("s").value = it.s; $("pot").value = normPot(it.pot);
     syncSelects();
-    $("v1Sel").value = it.v1Name || ""; $("v1Qty").value = it.v1 || "";
-    $("v2Sel").value = it.v2Name || ""; $("v2Qty").value = it.v2 || "";
-    $("bajas").value = it.bajas || ""; $("sinBrotes").value = it.sinBrotes || "";
-    manualTotalOverride = it.isManual ? it.total : null;
+    $("baseVarSel").value = normVar(it.varName || it.v1Name || "");
     $("btnPlus").textContent = "GUARDAR"; render(); window.scrollTo({ top:0, behavior:"smooth" });
   }
   if (did) {
