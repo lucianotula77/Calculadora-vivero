@@ -12,10 +12,10 @@
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body { margin: 0; background: var(--bg); color: var(--white); font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif; color-scheme: dark; }
-    button, input, select { font: inherit; }
+    button, input, select, textarea { font: inherit; }
     button { cursor: pointer; touch-action: manipulation; }
-    .app { max-width: 660px; margin: auto; padding: max(10px, env(safe-area-inset-top)) 12px 84px; display: flex; flex-direction: column; gap: 8px; }
-    .bar { display: grid; grid-template-columns: 1fr auto auto; gap: 6px; align-items: center; }
+    .app { max-width: 660px; margin: auto; padding: max(10px, env(safe-area-inset-top)) 12px 96px; display: flex; flex-direction: column; gap: 8px; }
+    .bar { display: grid; grid-template-columns: 1fr auto auto auto; gap: 6px; align-items: center; }
     select, input.txt { height: 44px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--white); padding: 0 10px; font-weight: 700; outline: none; }
     .pill-btn { height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface2); color: var(--white); font-weight: 700; font-size: 13px; }
     .pill-btn.active { background: var(--orange); color: #000; border-color: var(--orange); }
@@ -39,15 +39,15 @@
     .chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
     .chip { height: 34px; padding: 0 10px; border-radius: 8px; border: 1px solid transparent; background: var(--surface3); color: var(--white); font-size: 12px; font-weight: 700; }
     .chip.active { background: #593a0c; color: var(--orange); border-color: var(--orange); }
-    .messy-bar { display: grid; grid-template-columns: 1fr auto auto; gap: 6px; align-items: center; margin-top: 6px; }
-    .messy-bar input { height: 38px; border-radius: 8px; border: 1px solid var(--border); background: #121214; color: var(--white); padding: 0 8px; font-size: 13px; text-align: center; width: 100%; }
-    .mini-btn { height: 38px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface2); color: var(--orange); font-size: 12px; font-weight: 800; }
+    .messy-bar { display: grid; grid-template-columns: auto 1fr 1fr auto auto; gap: 6px; align-items: center; margin-top: 6px; }
+    .messy-bar select, .messy-bar input { height: 38px; border-radius: 8px; border: 1px solid var(--border); background: #121214; color: var(--white); padding: 0 7px; font-size: 12px; text-align: center; width: 100%; }
+    .mini-btn { height: 38px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface2); color: var(--orange); font-size: 12px; font-weight: 800; white-space: nowrap; }
     .tramos { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
-    .tramo-row { display: flex; justify-content: space-between; align-items: center; background: #121214; padding: 5px 8px; border-radius: 7px; font-size: 11px; }
+    .tramo-row { display: flex; justify-content: space-between; align-items: center; background: #121214; padding: 5px 8px; border-radius: 7px; font-size: 11px; gap: 6px; }
     .tramo-row button { background: none; border: none; color: var(--red); font-weight: 800; }
     .audit-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
     .audit-grid input { height: 38px; border-radius: 8px; border: 1px solid var(--border); background: #121214; color: var(--white); padding: 0 8px; font-size: 13px; width: 100%; }
-    .audit-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 6px; }
+    .audit-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
     .delta { font-size: 12px; font-weight: 800; text-align: right; }
     .delta.ok { color: var(--green); }
     .delta.warn { color: var(--orange); }
@@ -67,7 +67,8 @@
     .card-sub { color: #e5e5ea; font-size: 11px; }
     .card-btns { display: flex; gap: 4px; margin-top: 5px; }
     .card-btns button { flex: 1; height: 28px; border-radius: 6px; border: 1px solid rgba(255,255,255,.2); background: rgba(0,0,0,.4); color: var(--white); font-size: 11px; font-weight: 700; }
-    .bottom { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+    .editor-box textarea { width: 100%; min-height: 150px; border-radius: 10px; border: 1px solid var(--border); background: #121214; color: var(--white); padding: 10px; font-size: 12px; line-height: 1.4; resize: vertical; outline: none; }
+    .bottom { display: grid; grid-template-columns: 1fr auto auto; gap: 6px; }
     .copy { height: 46px; border-radius: 11px; border: 1px solid var(--border); background: var(--surface2); color: var(--orange); font-weight: 800; }
     .clear { height: 46px; padding: 0 12px; border-radius: 11px; border: 1px solid var(--border); background: transparent; color: var(--red); font-weight: 700; }
     .toast { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%) translateY(150%); background: var(--surface3); border: 1px solid var(--orange); padding: 9px 14px; border-radius: 12px; display: flex; gap: 10px; align-items: center; transition: .2s; z-index: 99; }
@@ -86,6 +87,7 @@
       <option>Inv.-13</option><option>Inv.-14</option><option>Inv.-15</option><option>Rust.-1A</option>
       <option>Rust.-1B</option><option>Rust.-1C</option><option>Rust.-2A</option><option>Rust.-2B</option>
     </select>
+    <button type="button" class="pill-btn" id="btnAddNave">+ Nave</button>
     <button type="button" class="pill-btn active" id="btnViewNave">Nave</button>
     <button type="button" class="pill-btn" id="btnViewAll">Todas</button>
   </div>
@@ -127,7 +129,14 @@
       </div>
       <input class="txt" id="pot" value="Alber" placeholder="Maceta" style="margin-top:6px;width:100%">
       <div class="messy-bar">
-        <input id="filasDesord" type="number" inputmode="numeric" placeholder="Filas (desord.)">
+        <select id="trPos" aria-label="Posición del tramo">
+          <option>Fondo</option>
+          <option>Medio</option>
+          <option>Frente</option>
+          <option>Suelto</option>
+        </select>
+        <input id="trW" type="number" inputmode="numeric" placeholder="Ancho">
+        <input id="trL" type="number" inputmode="numeric" placeholder="Largo">
         <button type="button" class="mini-btn" id="btnAddTramo">+ Tramo</button>
         <button type="button" class="mini-btn" id="btnClearTramos">Limpiar</button>
       </div>
@@ -145,7 +154,10 @@
         <input id="sinBrotes" type="number" inputmode="numeric" placeholder="Sin brotes">
       </div>
       <div class="audit-foot">
-        <button type="button" class="mini-btn" id="btnCalcV2">= V2 (Resto)</button>
+        <div style="display:flex;gap:6px">
+          <button type="button" class="mini-btn" id="btnCalcV2">= V2 (Resto)</button>
+          <button type="button" class="mini-btn" id="btnTotalManual">Total manual</button>
+        </div>
         <div class="delta" id="deltaTxt">Sin desglose</div>
       </div>
     </div>
@@ -182,8 +194,18 @@
     <div id="allRows" style="margin-top:10px;display:flex;flex-direction:column;gap:6px;"></div>
   </section>
 
+  <section id="editorPanel" class="hidden box editor-box">
+    <label>Resumen editable (ajustá texto antes de copiar)</label>
+    <textarea id="resumenEditable" spellcheck="false"></textarea>
+    <div style="display:flex;gap:6px;margin-top:6px;">
+      <button type="button" class="mini-btn" id="btnRefrescarResumen">Regenerar</button>
+      <button type="button" class="mini-btn" id="btnCopiarEditado">Copiar editado</button>
+    </div>
+  </section>
+
   <div class="bottom">
     <button type="button" class="copy" id="btnCopy">📋 COPIAR RESUMEN</button>
+    <button type="button" class="pill-btn" id="btnToggleEditor">Editar texto</button>
     <button type="button" class="clear" id="btnClearAll">VACIAR TODO</button>
   </div>
 </main>
@@ -195,7 +217,7 @@
 const KEY = "canteros_express_v1";
 const $ = id => document.getElementById(id);
 const fmt = n => new Intl.NumberFormat("es-AR").format(Math.round(n));
-let cap = 18, editId = null, snap = null, tmr = null, tramos = [];
+let cap = 18, editId = null, manualTotalOverride = null, snap = null, tmr = null, tramos = [];
 let db = { active: "Inv.-01", naves: { "Inv.-01": { loc: "Izq", ori: "Hor.", pot: "Alber", items: [] } } };
 
 const nave = () => (db.naves[db.active] ||= { loc: "Izq", ori: "Hor.", pot: "Alber", items: [] });
@@ -217,7 +239,8 @@ function calcCur() {
   const w = +$("w").value || 0, l = +$("l").value || 0, m = +$("m").value || 0, s = +$("s").value || 0;
   const eff = w * l - m, base = eff * cap;
   const tramosSum = tramos.reduce((a, b) => a + b.qty, 0);
-  const total = base + s + tramosSum;
+  const computed = base + s + tramosSum;
+  const total = manualTotalOverride !== null ? manualTotalOverride : computed;
   const v1 = +$("v1Qty").value || 0, v2 = +$("v2Qty").value || 0;
   const hasSplit = $("v1Qty").value !== "" || $("v2Qty").value !== "";
   const diff = total - (v1 + v2);
@@ -244,6 +267,37 @@ function formatVars(map) {
   return entries.length ? "Variedades: " + entries.map(([k, v]) => `${k} ${fmt(v)}`).join(" · ") : "Variedades: —";
 }
 
+function buildSummaryText() {
+  const isAll = !$("panelAll").classList.contains("hidden");
+  const keys = isAll ? Object.keys(db.naves) : [db.active];
+  const lines = ["CONTROL NAVES - VIVERO LOS AROMOS"];
+  keys.forEach(k => {
+    const items = (db.naves[k] && db.naves[k].items) || [];
+    const total = items.reduce((a, b) => a + b.total, 0);
+    lines.push(`\n[${k}] Total: ${fmt(total)} | ${formatVars(varietyTotals(items))}`);
+    items.forEach(i => {
+      if (i.type === "cantero") {
+        const tr = (i.tramos && i.tramos.length) ? ` | Tramos: ${i.tramos.map(t => t.label).join(" + ")}` : "";
+        const sp = (i.v1 || i.v2) ? ` | ${i.v1Name||"V1"}:${fmt(i.v1)} ${i.v2Name||"V2"}:${fmt(i.v2)}` : "";
+        const nt = (i.bajas || i.sinBrotes) ? ` | Baj:${i.bajas||0} SB:${i.sinBrotes||0}` : "";
+        lines.push(`- ${i.loc} ${i.num} [${itemVarLabel(i)}] (${i.ori}, ${i.pot}): ${fmt(i.total)}${tr}${sp}${nt}`);
+      } else lines.push(`- ${i.label} [${itemVarLabel(i)}]: ${fmt(i.total)}`);
+    });
+  });
+  return lines.join("\n");
+}
+
+function syncNaveSelect() {
+  const sel = $("naveSel"), cur = sel.value;
+  sel.innerHTML = "";
+  Object.keys(db.naves).forEach(k => {
+    const o = document.createElement("option");
+    o.value = k; o.textContent = k; sel.appendChild(o);
+  });
+  if (!db.naves[db.active]) db.active = Object.keys(db.naves)[0] || "Inv.-01";
+  sel.value = db.active || cur;
+}
+
 function renum() {
   const c = { Izq: 0, Der: 0, "Cant.": 0 };
   nave().items.forEach(i => { if (i.type === "cantero") { c[i.loc] = (c[i.loc] || 0) + 1; i.num = c[i.loc]; } });
@@ -260,6 +314,7 @@ function renderTramos() {
 }
 
 function render() {
+  syncNaveSelect();
   const n = nave(); renum();
   const c = calcCur();
   const sum = n.items.reduce((a, b) => a + b.total, 0);
@@ -268,7 +323,8 @@ function render() {
   $("effTrays").textContent = fmt(c.eff);
   $("baseVal").textContent = fmt(c.base);
   const nextNum = n.items.filter(i => i.type === "cantero" && i.loc === n.loc).length + 1;
-  $("nextTag").textContent = `${editId ? "Editando" : n.loc + " " + nextNum} · ${fmt(c.total)}`;
+  const tag = manualTotalOverride !== null ? "Manual" : `${n.loc} ${nextNum}`;
+  $("nextTag").textContent = `${editId ? "Editando" : tag} · ${fmt(c.total)}`;
   $("naveVarLine").textContent = formatVars(varietyTotals(n.items));
   $("deltaTxt").textContent = c.hasSplit ? (c.diff === 0 ? "Cierre OK (Δ 0)" : `Diferencia: ${fmt(c.diff)}`) : "Sin desglose";
   $("deltaTxt").className = "delta " + (c.hasSplit ? (c.diff === 0 ? "ok" : "warn") : "");
@@ -286,13 +342,15 @@ function render() {
       const d = document.createElement("div");
       d.className = "card";
       const varTxt = itemVarLabel(i);
+      const tramoTxt = (i.tramos && i.tramos.length)
+        ? " + " + i.tramos.map(t => `${t.pos ? t.pos + " " : ""}${t.w && t.l ? t.w + "×" + t.l : t.label}`).join(" + ")
+        : "";
       const splitTxt = (i.v1 || i.v2) ? ` · ${i.v1Name||"V1"}:${fmt(i.v1)} ${i.v2Name||"V2"}:${fmt(i.v2)}` : "";
       const noteTxt = (i.bajas || i.sinBrotes) ? ` · Baj:${i.bajas||0} SB:${i.sinBrotes||0}` : "";
-      const tramoTxt = (i.tramos && i.tramos.length) ? ` · +${i.tramos.length} tram.` : "";
       d.innerHTML = `<div class="card-top"><span>${i.loc} ${i.num}</span><span>${i.ori}</span></div>
         <div class="card-var">Var: ${varTxt}</div>
         <div class="card-total">${fmt(i.total)}</div>
-        <div class="card-sub">${i.w}×${i.l}${i.m?"-"+i.m:""}·${i.cap}pm·${i.pot}${tramoTxt}${splitTxt}${noteTxt}</div>
+        <div class="card-sub">${i.w}×${i.l}${tramoTxt}${i.m?"-"+i.m:""}·${i.cap}pm·${i.pot}${splitTxt}${noteTxt}</div>
         <div class="card-btns"><button data-e="${i.id}">Editar</button><button data-d="${i.id}" style="color:var(--red)">✕</button></div>`;
       (i.loc === "Izq" ? $("colIzq") : $("colDer")).appendChild(d);
     } else {
@@ -303,6 +361,7 @@ function render() {
     }
   });
   $("sumIzq").textContent = fmt(sIzq); $("sumDer").textContent = fmt(sDer);
+  if (!$("editorPanel").classList.contains("hidden")) $("resumenEditable").value = buildSummaryText();
 }
 
 function renderAll() {
@@ -321,28 +380,57 @@ function renderAll() {
 }
 
 document.querySelectorAll(".step button").forEach(b => b.addEventListener("click", () => {
+  manualTotalOverride = null;
   const [id, d] = b.dataset.k.split(":");
   $(id).value = Math.max(id === "s" ? -99999 : 0, (+$(id).value || 0) + (+d));
   render();
 }));
-["w","l","m","s","v1Qty","v2Qty","v1Name","v2Name"].forEach(id => $(id).addEventListener("input", render));
+["w","l","m","s","v1Qty","v2Qty","v1Name","v2Name"].forEach(id => $(id).addEventListener("input", () => {
+  if (["w","l","m","s"].includes(id)) manualTotalOverride = null;
+  render();
+}));
 document.querySelectorAll("#locSeg .seg-btn").forEach(b => b.addEventListener("click", () => { nave().loc = b.dataset.loc; save(); render(); }));
 document.querySelectorAll("#oriSeg .seg-btn").forEach(b => b.addEventListener("click", () => { nave().ori = b.dataset.ori; save(); render(); }));
-document.querySelectorAll("#capChips .chip").forEach(b => b.addEventListener("click", () => { cap = +b.dataset.cap; render(); }));
-$("naveSel").addEventListener("change", () => { db.active = $("naveSel").value; editId = null; tramos = []; $("btnPlus").textContent = "M+ SUMAR"; $("pot").value = nave().pot || "Alber"; save(); render(); });
+document.querySelectorAll("#capChips .chip").forEach(b => b.addEventListener("click", () => { cap = +b.dataset.cap; manualTotalOverride = null; render(); }));
+$("naveSel").addEventListener("change", () => { db.active = $("naveSel").value; editId = null; manualTotalOverride = null; tramos = []; $("btnPlus").textContent = "M+ SUMAR"; $("pot").value = nave().pot || "Alber"; save(); render(); });
+
+$("btnAddNave").addEventListener("click", () => {
+  const name = prompt("Nombre de nave o sección (ej: Inv.-16, Ext. Norte):");
+  if (!name) return;
+  const clean = name.trim();
+  if (!clean) return;
+  db.naves[clean] ||= { loc: "Izq", ori: "Hor.", pot: nave().pot || "Alber", items: [] };
+  db.active = clean; editId = null; manualTotalOverride = null; tramos = [];
+  save(); render(); toast(`Nave ${clean} lista`, null);
+});
 
 $("btnAddTramo").addEventListener("click", () => {
-  const f = +$("filasDesord").value || 0; if (!f) return;
-  const qty = f * cap;
-  tramos.push({ label: `${f}f×${cap}pm`, qty });
-  $("filasDesord").value = ""; render();
+  const tw = +$("trW").value || 0, tl = +$("trL").value || 0;
+  if (!tw || !tl) return;
+  manualTotalOverride = null;
+  const pos = $("trPos").value || "Tramo";
+  const ori = nave().ori || "Hor.";
+  const qty = tw * tl * cap;
+  tramos.push({ pos, w: tw, l: tl, cap, ori, label: `${pos} ${tw}×${tl}·${cap}pm (${ori})`, qty });
+  $("trW").value = ""; $("trL").value = "";
+  render();
 });
-$("btnClearTramos").addEventListener("click", () => { tramos = []; render(); });
-$("tramosList").addEventListener("click", e => { const idx = e.target.dataset.rt; if (idx === undefined) return; tramos.splice(+idx, 1); render(); });
+$("btnClearTramos").addEventListener("click", () => { tramos = []; manualTotalOverride = null; render(); });
+$("tramosList").addEventListener("click", e => { const idx = e.target.dataset.rt; if (idx === undefined) return; tramos.splice(+idx, 1); manualTotalOverride = null; render(); });
 
 $("btnCalcV2").addEventListener("click", () => {
   const total = calcCur().total, v1 = +$("v1Qty").value || 0;
   if (total > 0 && v1 >= 0 && v1 <= total) { $("v2Qty").value = total - v1; render(); }
+});
+
+$("btnTotalManual").addEventListener("click", () => {
+  const cur = calcCur().total;
+  const val = prompt("Total manual para este cantero:", String(cur));
+  if (val === null) return;
+  const num = Number(String(val).replace(/\./g, "").replace(",", "."));
+  if (!Number.isFinite(num)) return;
+  manualTotalOverride = Math.round(num);
+  render();
 });
 
 $("btnPlus").addEventListener("click", () => {
@@ -356,7 +444,7 @@ $("btnPlus").addEventListener("click", () => {
   };
   if (editId) { const idx = n.items.findIndex(x => x.id === editId); if (idx > -1) n.items[idx] = item; editId = null; $("btnPlus").textContent = "M+ SUMAR"; }
   else n.items.push(item);
-  n.pot = item.pot; tramos = []; $("m").value = 0; $("s").value = 0; $("v1Qty").value = ""; $("v2Qty").value = ""; $("bajas").value = ""; $("sinBrotes").value = "";
+  n.pot = item.pot; tramos = []; manualTotalOverride = null; $("m").value = 0; $("s").value = 0; $("v1Qty").value = ""; $("v2Qty").value = ""; $("bajas").value = ""; $("sinBrotes").value = "";
   save(); render(); toast(`Sumado ${fmt(c.total)}`, prev);
 });
 
@@ -364,7 +452,7 @@ $("btnMinus").addEventListener("click", () => {
   const c = calcCur(), val = -Math.abs(c.total); if (!val) return;
   const prev = JSON.stringify(db);
   nave().items.push({ id: Date.now().toString(36), type: "ajuste", label: "Ajuste M-", v1Name: $("v1Name").value.trim(), v2Name: $("v2Name").value.trim(), total: val });
-  tramos = []; $("m").value = 0; $("s").value = 0; save(); render(); toast(`Restado ${fmt(val)}`, prev);
+  tramos = []; manualTotalOverride = null; $("m").value = 0; $("s").value = 0; save(); render(); toast(`Restado ${fmt(val)}`, prev);
 });
 
 $("panelNave").addEventListener("click", e => {
@@ -376,13 +464,15 @@ $("panelNave").addEventListener("click", e => {
     $("w").value = it.w; $("l").value = it.l; $("m").value = it.m; $("s").value = it.s; $("pot").value = it.pot;
     $("v1Name").value = it.v1Name || ""; $("v1Qty").value = it.v1 || ""; $("v2Name").value = it.v2Name || ""; $("v2Qty").value = it.v2 || "";
     $("bajas").value = it.bajas || ""; $("sinBrotes").value = it.sinBrotes || "";
+    const baseCalc = (it.w * it.l - it.m) * it.cap + it.s + tramos.reduce((a, b) => a + b.qty, 0);
+    manualTotalOverride = it.total !== baseCalc ? it.total : null;
     $("btnPlus").textContent = "GUARDAR"; render(); window.scrollTo({ top: 0, behavior: "smooth" });
   }
   if (did) { const prev = JSON.stringify(db); n.items = n.items.filter(x => x.id !== did); save(); render(); toast("Eliminado", prev); }
 });
 
 $("btnMR").addEventListener("click", () => window.scrollTo({ top: 0, behavior: "smooth" }));
-$("btnAC").addEventListener("click", () => { editId = null; tramos = []; $("btnPlus").textContent = "M+ SUMAR"; $("w").value=13; $("l").value=6; $("m").value=0; $("s").value=0; $("v1Qty").value=""; $("v2Qty").value=""; $("bajas").value=""; $("sinBrotes").value=""; render(); });
+$("btnAC").addEventListener("click", () => { editId = null; manualTotalOverride = null; tramos = []; $("btnPlus").textContent = "M+ SUMAR"; $("w").value=13; $("l").value=6; $("m").value=0; $("s").value=0; $("v1Qty").value=""; $("v2Qty").value=""; $("bajas").value=""; $("sinBrotes").value=""; render(); });
 $("btnMC").addEventListener("click", () => { if (!confirm(`¿Borrar ${db.active}?`)) return; const prev = JSON.stringify(db); nave().items = []; save(); render(); toast("Nave limpia", prev); });
 $("btnClearAll").addEventListener("click", () => { if (!confirm("¿Vaciar todas las naves?")) return; db.naves = { [db.active]: { loc: "Izq", ori: "Hor.", pot: "Alber", items: [] } }; save(); render(); renderAll(); });
 
@@ -391,25 +481,20 @@ $("btnViewAll").addEventListener("click", () => { $("panelAll").classList.remove
 $("allRows").addEventListener("click", e => { const k = e.target.dataset.open; if (!k) return; db.active = k; $("naveSel").value = k; $("btnViewNave").click(); });
 $("btnUndo").addEventListener("click", () => { if (!snap) return; db = JSON.parse(snap); snap = null; $("toast").classList.remove("show"); save(); render(); renderAll(); });
 
-$("btnCopy").addEventListener("click", async () => {
-  const isAll = !$("panelAll").classList.contains("hidden");
-  const keys = isAll ? Object.keys(db.naves) : [db.active];
-  const lines = ["CONTROL NAVES - VIVERO LOS AROMOS"];
-  keys.forEach(k => {
-    const items = db.naves[k].items;
-    const total = items.reduce((a,b)=>a+b.total,0);
-    lines.push(`\n[${k}] Total: ${fmt(total)} | ${formatVars(varietyTotals(items))}`);
-    items.forEach(i => {
-      if (i.type === "cantero") {
-        const sp = (i.v1||i.v2) ? ` | ${i.v1Name||"V1"}:${fmt(i.v1)} ${i.v2Name||"V2"}:${fmt(i.v2)}` : "";
-        const nt = (i.bajas||i.sinBrotes) ? ` | Baj:${i.bajas||0} SB:${i.sinBrotes||0}` : "";
-        lines.push(`- ${i.loc} ${i.num} [${itemVarLabel(i)}] (${i.ori}, ${i.pot}): ${fmt(i.total)}${sp}${nt}`);
-      } else lines.push(`- ${i.label} [${itemVarLabel(i)}]: ${fmt(i.total)}`);
-    });
-  });
-  try { await navigator.clipboard.writeText(lines.join("\n")); $("btnCopy").textContent = "✓ COPIADO"; setTimeout(()=>$("btnCopy").textContent="📋 COPIAR RESUMEN",1400); }
-  catch(_){ alert(lines.join("\n")); }
+$("btnToggleEditor").addEventListener("click", () => {
+  const p = $("editorPanel");
+  const open = p.classList.toggle("hidden");
+  if (!open) $("resumenEditable").value = buildSummaryText();
 });
+$("btnRefrescarResumen").addEventListener("click", () => { $("resumenEditable").value = buildSummaryText(); });
+
+async function copyText(txt, btn) {
+  try { await navigator.clipboard.writeText(txt); const prev = btn.textContent; btn.textContent = "✓ COPIADO"; setTimeout(() => { btn.textContent = prev; }, 1400); }
+  catch (_) { alert(txt); }
+}
+
+$("btnCopy").addEventListener("click", () => copyText(buildSummaryText(), $("btnCopy")));
+$("btnCopiarEditado").addEventListener("click", () => copyText($("resumenEditable").value, $("btnCopiarEditado")));
 
 load(); $("naveSel").value = db.active; $("pot").value = nave().pot || "Alber"; render();
 </script>
